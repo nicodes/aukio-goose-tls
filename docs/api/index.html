@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="TLS 1.3 client streams for Aukio, built on goose-tls: connect, handshake, read, write and close over an Aukio TCP stream, in Goose.">
+  <meta name="theme-color" content="#101419">
+  <meta property="og:title" content="API · aukio-goose-tls">
+  <meta property="og:description" content="TLS 1.3 client streams for Aukio, built on goose-tls: connect, handshake, read, write and close over an Aukio TCP stream, in Goose.">
+
+  <title>API · aukio-goose-tls</title>
+  <link rel="canonical" href="https://nicodes.github.io/aukio-goose-tls/api/">
+
+  <link rel="stylesheet" href="../assets/site.css">
+  <script src="../assets/site.js" defer></script>
+
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="brand" href="../" aria-label="aukio-goose-tls home"><span class="brand-icon" aria-hidden="true">a</span>aukio-goose-tls</a>
+      <nav class="navigation" aria-label="Main navigation"><a href="../start/">Quickstart</a><a href="../guide/">Guides</a><a href="../api/" aria-current="page">API</a><a href="../commands/">Commands</a><a href="https://github.com/nicodes/aukio-goose-tls">GitHub</a></nav>
+    </div>
+  </header>
+  <main id="main">
+<div class="docs-layout wrap">
+  <aside class="on-page">
+    <nav aria-label="On this page">
+      <a href="#overview">Overview</a>
+      <a href="#api-types">Types and helpers</a>
+      <a href="#api-coroutines">Coroutines</a>
+    </nav>
+  </aside>
+  <article class="article">
+    <h1 class="visually-hidden">API</h1>
+<style>
+/* Aukio site-local styles. The shared theme files stay untouched. */
+.article table { width: 100%; border-collapse: collapse; margin: 1.1rem 0; font-size: .94rem; }
+.article th, .article td { text-align: left; vertical-align: top; padding: .6rem .75rem; border-bottom: 1px solid var(--line); }
+.article th { color: var(--text); background: var(--raised); font-weight: 650; }
+.article td { color: var(--muted); background: var(--panel); }
+.article td code, .article th code, .article li code, .article dd code, .article dt code {
+  color: var(--text); background: var(--raised); border-radius: .2em; padding: .1em .25em; font-size: .92em;
+}
+.article .table-scroll { overflow-x: auto; }
+.article ul, .article ol { color: var(--muted); max-width: 75ch; padding-left: 1.3rem; }
+.article li + li { margin-top: .35rem; }
+.article h3 { margin-top: 1.8rem; margin-bottom: .75rem; font-size: clamp(1.3rem, 2vw, 1.65rem); letter-spacing: -.025em; }
+.article section > h3:first-of-type { margin-top: 1.4rem; }
+.article dl { max-width: 75ch; }
+.article dt { margin-top: .85rem; color: var(--text); font-weight: 650; }
+.article dd { margin: .2rem 0 0; color: var(--muted); }
+.article .api-map { max-width: none; }
+.article .api-map dt { margin-top: 0; }
+.article .api-map dd a { color: inherit; }
+.api-entry { margin: 1rem 0; border: 1px solid var(--line); border-radius: .65rem; background: var(--panel); overflow: hidden; scroll-margin-top: 6rem; }
+.api-entry:target { border-color: var(--mint); }
+.api-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .7rem; padding: .55rem .9rem; background: var(--raised); font: 650 .95rem/1.4 var(--mono); }
+.api-head a:not(.api-source) { color: var(--text); text-decoration: none; }
+.api-kind { color: var(--lavender); font-weight: 500; }
+.api-source { margin-left: auto; font-weight: 400; font-size: .8rem; color: var(--muted); }
+.api-entry pre { overflow-x: auto; padding: .8rem .9rem; font: .88rem/1.6 var(--mono); border-bottom: 1px solid var(--line); }
+.api-entry p { padding: .75rem .9rem; max-width: none; }
+.sound-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .8rem; margin: 1.1rem 0; }
+.sound { padding: .8rem .9rem; border: 1px solid var(--line); border-radius: .6rem; background: var(--panel); }
+.sound strong { display: block; color: var(--text); margin-bottom: .1rem; }
+.sound span { display: block; color: var(--muted); font-size: .88rem; margin-bottom: .55rem; }
+.sound audio { width: 100%; height: 2.4rem; }
+.home-body { padding-block: 1rem 4rem; }
+.home-body > section + section { margin-top: 3rem; padding-top: 2.4rem; border-top: 1px solid var(--line); }
+.home-body h2 { margin-bottom: .9rem; font-size: clamp(1.7rem, 3vw, 2.28rem); letter-spacing: -.044em; }
+.home-body p { max-width: 75ch; color: var(--muted); }
+.home-body p + p { margin-top: .85rem; }
+.home-body p code, .home-body dd code { color: var(--text); background: var(--raised); border-radius: .2em; padding: .1em .25em; font-size: .92em; }
+</style>
+<section>
+  <h2 id="overview">Overview</h2>
+  <p>Every public declaration of the package, generated from the Goose source in the repository and checked on each build: a declaration without a description fails the build. Types and the function that starts a connection live in the <code>aukio_tls</code> namespace. Operations a task waits on are top-level coroutines named <code>aukio_tls_*</code>; the prefix exists because a coroutine inside a namespace generates C that does not compile on the pinned Goose. Each coroutine is generic over a marker type that names the connection, and every task coroutine yields <code>aukio::Waits</code> and resumes with <code>aukio::Event</code>. Each source link opens the declaration on <code>main</code>.</p>
+  <p>The connection itself, <code>tls::ClientConnection</code>, and everything about the TLS session (configuration, trust anchors, the negotiated cipher suite, ALPN, the peer's certificates) belong to <a href="https://nicodes.github.io/goose-tls/api/">goose-tls</a>.</p>
+  <dl class="api-map"><div><dt><a href="#api-types">Types and helpers</a></dt><dd><a href="#api-aukio_tls-kind"><code>aukio_tls::Kind</code></a>, <a href="#api-aukio_tls-error"><code>aukio_tls::Error</code></a>, <a href="#api-aukio_tls-io"><code>aukio_tls::Io</code></a>, <a href="#api-aukio_tls-ok"><code>aukio_tls::ok</code></a>, <a href="#api-aukio_tls-describe"><code>aukio_tls::describe</code></a>, <a href="#api-aukio_tls-client_init"><code>aukio_tls::client_init</code></a></dd></div><div><dt><a href="#api-coroutines">Coroutines</a></dt><dd><a href="#api-aukio_tls_flush"><code>aukio_tls_flush</code></a>, <a href="#api-aukio_tls_handshake"><code>aukio_tls_handshake</code></a>, <a href="#api-aukio_tls_read"><code>aukio_tls_read</code></a>, <a href="#api-aukio_tls_write_all"><code>aukio_tls_write_all</code></a>, <a href="#api-aukio_tls_shutdown"><code>aukio_tls_shutdown</code></a></dd></div></dl>
+</section>
+<section><h2 id="api-types">Types and helpers</h2>
+<p>The values the coroutines return, and the function that starts a connection. All of them live in the <code>aukio_tls</code> namespace.</p>
+<div class="api-entry" id="api-aukio_tls-kind"><div class="api-head"><span class="api-kind">enum</span> <a href="#api-aukio_tls-kind">aukio_tls::Kind</a><a class="api-source" href="https://github.com/nicodes/aukio-goose-tls/blob/main/src/types.goose#L6">src/types.goose:6</a></div><pre tabindex="0"><code>enum Kind {
+    // No failure.
+    Ok,
+    // The transport failed: `Error.io` says how.
+    Io,
+    // The TLS connection failed or the peer broke the protocol: `Error.tls` says how. A fatal alert was queued and, when the transport still worked, sent.
+    Tls,
+    // The transport reached end of file without a close_notify, so the data may have been cut short.
+    Truncated,
+    // The task was asked to stop.
+    Cancelled,
+    // The call does not fit the connection&#x27;s state, for example reading before the handshake finished.
+    Misuse,
+}</code></pre><p>What kind of failure an <code>Error</code> reports.</p></div>
+<div class="api-entry" id="api-aukio_tls-error"><div class="api-head"><span class="api-kind">struct</span> <a href="#api-aukio_tls-error">aukio_tls::Error</a><a class="api-source" href="https://github.com/nicodes/aukio-goose-tls/blob/main/src/types.goose#L22">src/types.goose:22</a></div><pre tabindex="0"><code>struct Error {
+    kind: Kind       = Kind.Ok,
+    io:   aukio::Err = aukio::Err.Ok,
+    tls:  tls::Error = tls::Error {},
+}</code></pre><p>An error from the transport or from TLS.</p></div>
+<div class="api-entry" id="api-aukio_tls-io"><div class="api-head"><span class="api-kind">struct</span> <a href="#api-aukio_tls-io">aukio_tls::Io</a><a class="api-source" href="https://github.com/nicodes/aukio-goose-tls/blob/main/src/types.goose#L29">src/types.goose:29</a></div><pre tabindex="0"><code>struct Io { n: i64, error: Error }</code></pre><p>The result of a read or a write: how many bytes were moved, and the error that ended the call, if any.</p></div>
+<div class="api-entry" id="api-aukio_tls-ok"><div class="api-head"><span class="api-kind">fn</span> <a href="#api-aukio_tls-ok">aukio_tls::ok</a><a class="api-source" href="https://github.com/nicodes/aukio-goose-tls/blob/main/src/types.goose#L32">src/types.goose:32</a></div><pre tabindex="0"><code>fn ok(error: Error) -&gt; bool</code></pre><p>True when no error occurred.</p></div>
+<div class="api-entry" id="api-aukio_tls-describe"><div class="api-head"><span class="api-kind">fn</span> <a href="#api-aukio_tls-describe">aukio_tls::describe</a><a class="api-source" href="https://github.com/nicodes/aukio-goose-tls/blob/main/src/types.goose#L35">src/types.goose:35</a></div><pre tabindex="0"><code>fn describe(error: Error) -&gt; const u8[:]</code></pre><p>Describes an error in a few words, for logs.</p></div>
+<div class="api-entry" id="api-aukio_tls-client_init"><div class="api-head"><span class="api-kind">fn</span> <a href="#api-aukio_tls-client_init">aukio_tls::client_init</a><a class="api-source" href="https://github.com/nicodes/aukio-goose-tls/blob/main/src/types.goose#L58">src/types.goose:58</a></div><pre tabindex="0"><code>fn client_init(conn: tls::ClientConnection&amp;, config: tls::Config, server_name: const u8[:]) -&gt; Error</code></pre><p>Starts a client connection to <code>server_name</code>, which is sent as SNI and checked against the certificate. <code>config</code> says what the client offers (start from <code>tls::config_default()</code>). The key-exchange randomness comes from the operating system, and <code>config.now</code> is filled from the clock when it is 0. Declare <code>conn</code> as a global <code>var conn = tls::ClientConnection { .. };</code>, add any extra trust anchors with <code>tls::client_add_trust_anchor</code>, then wait for <code>aukio_tls_handshake</code>. Returns <code>Kind.Misuse</code> when the system's random source fails.</p></div>
+</section>
+<section><h2 id="api-coroutines">Coroutines</h2>
+<p>Operations a task waits on. They are top-level functions named <code>aukio_tls_*</code>, not <code>aukio_tls::*</code>, because a coroutine inside a namespace generates C that does not compile on the pinned Goose. Each one is generic over a marker type that names the connection: the first argument is a value of your marker, and your program declares <code>aukio_tls_conn(marker)</code>, which returns the connection.</p>
+<div class="api-entry" id="api-aukio_tls_flush"><div class="api-head"><span class="api-kind">coro fn</span> <a href="#api-aukio_tls_flush">aukio_tls_flush</a><a class="api-source" href="https://github.com/nicodes/aukio-goose-tls/blob/main/src/coro.goose#L25">src/coro.goose:25</a></div><pre tabindex="0"><code>coro fn aukio_tls_flush&lt;K&gt;(which: K, stream: aukio::TcpStream) -&gt; aukio_tls::Error yield aukio::Waits resume aukio::Event</code></pre><p>Sends everything the connection has queued: handshake messages, alerts, key updates and encrypted data. The other coroutines do this themselves; call it after queueing something yourself with <code>tls::send_close_notify</code>.</p></div>
+<div class="api-entry" id="api-aukio_tls_handshake"><div class="api-head"><span class="api-kind">coro fn</span> <a href="#api-aukio_tls_handshake">aukio_tls_handshake</a><a class="api-source" href="https://github.com/nicodes/aukio-goose-tls/blob/main/src/coro.goose#L38">src/coro.goose:38</a></div><pre tabindex="0"><code>coro fn aukio_tls_handshake&lt;K&gt;(which: K, stream: aukio::TcpStream) -&gt; aukio_tls::Error yield aukio::Waits resume aukio::Event</code></pre><p>Runs the handshake started by <code>aukio_tls::client_init</code> until it finishes or fails. The server's certificate chain is checked before this returns <code>Ok</code>. On a TLS failure the fatal alert is sent on a best-effort basis; close the stream either way.</p></div>
+<div class="api-entry" id="api-aukio_tls_read"><div class="api-head"><span class="api-kind">coro fn</span> <a href="#api-aukio_tls_read">aukio_tls_read</a><a class="api-source" href="https://github.com/nicodes/aukio-goose-tls/blob/main/src/coro.goose#L65">src/coro.goose:65</a></div><pre tabindex="0"><code>coro fn aukio_tls_read&lt;K&gt;(which: K, stream: aukio::TcpStream, out: u8[:]) -&gt; aukio_tls::Io yield aukio::Waits resume aukio::Event</code></pre><p>Reads decrypted application data into <code>out</code>, waiting until at least one byte is there. <code>n</code> is 0 with <code>Ok</code> when the peer closed the connection cleanly (it sent close_notify); a stream that ends without one is <code>Kind.Truncated</code>.</p></div>
+<div class="api-entry" id="api-aukio_tls_write_all"><div class="api-head"><span class="api-kind">coro fn</span> <a href="#api-aukio_tls_write_all">aukio_tls_write_all</a><a class="api-source" href="https://github.com/nicodes/aukio-goose-tls/blob/main/src/coro.goose#L93">src/coro.goose:93</a></div><pre tabindex="0"><code>coro fn aukio_tls_write_all&lt;K&gt;(which: K, stream: aukio::TcpStream, data: const u8[:]) -&gt; aukio_tls::Io yield aukio::Waits resume aukio::Event</code></pre><p>Encrypts and sends all of <code>data</code>, waiting as needed. On an error <code>n</code> is the number of bytes handed to the connection before it, which can be more than the peer received.</p></div>
+<div class="api-entry" id="api-aukio_tls_shutdown"><div class="api-head"><span class="api-kind">coro fn</span> <a href="#api-aukio_tls_shutdown">aukio_tls_shutdown</a><a class="api-source" href="https://github.com/nicodes/aukio-goose-tls/blob/main/src/coro.goose#L113">src/coro.goose:113</a></div><pre tabindex="0"><code>coro fn aukio_tls_shutdown&lt;K&gt;(which: K, stream: aukio::TcpStream) -&gt; aukio_tls::Error yield aukio::Waits resume aukio::Event</code></pre><p>Sends close_notify and flushes it, then closes the writing half of the stream, so the peer sees a clean end. Keep reading with <code>aukio_tls_read</code> until it returns 0 to receive what the peer still sends, then <code>aukio::close</code> the stream.</p></div>
+</section>
+
+  </article>
+</div>
+  </main>
+</body>
+</html>
