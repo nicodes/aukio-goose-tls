@@ -1,0 +1,6 @@
+var aukio_tls_anchor_flush:     aukio_tls_flush[..1]     = [];
+var aukio_tls_anchor_pump:      aukio_tls_pump[..1]      = [];
+var aukio_tls_anchor_handshake: aukio_tls_handshake[..1] = [];
+var aukio_tls_anchor_read:      aukio_tls_read[..1]      = [];
+var aukio_tls_anchor_write_all: aukio_tls_write_all[..1] = [];
+var aukio_tls_anchor_shutdown:  aukio_tls_shutdown[..1]  = [];

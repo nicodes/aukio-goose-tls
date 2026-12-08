@@ -1,0 +1,17 @@
+ecdsa-p256: a wrong server name is refused
+ecdsa-p256: a wrong server name is refused for the right reason (not valid for this server name)
+ecdsa-p256: an unknown issuer is refused
+ecdsa-p256: an unknown issuer is refused for the right reason (not trusted)
+ecdsa-p256: an expired certificate is refused
+ecdsa-p256: an expired certificate is refused for the right reason (expired)
+ecdsa-p256: a certificate that is not valid yet is refused
+ecdsa-p256: a certificate that is not valid yet is refused for the right reason (not yet valid)
+ed25519: a wrong server name is refused
+ed25519: a wrong server name is refused for the right reason (not valid for this server name)
+ed25519: an unknown issuer is refused
+ed25519: an unknown issuer is refused for the right reason (not trusted)
+ed25519: an expired certificate is refused
+ed25519: an expired certificate is refused for the right reason (expired)
+ed25519: a certificate that is not valid yet is refused
+ed25519: a certificate that is not valid yet is refused for the right reason (not yet valid)
+a server that does not speak TLS is refused

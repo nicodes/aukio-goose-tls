@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="TLS 1.3 client streams for Aukio, built on goose-tls: connect, handshake, read, write and close over an Aukio TCP stream, in Goose.">
+  <meta name="theme-color" content="#101419">
+  <meta property="og:title" content="Quickstart · aukio-goose-tls">
+  <meta property="og:description" content="TLS 1.3 client streams for Aukio, built on goose-tls: connect, handshake, read, write and close over an Aukio TCP stream, in Goose.">
+
+  <title>Quickstart · aukio-goose-tls</title>
+  <link rel="canonical" href="https://nicodes.github.io/aukio-goose-tls/start/">
+
+  <link rel="stylesheet" href="../assets/site.css">
+  <script src="../assets/site.js" defer></script>
+
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="brand" href="../" aria-label="aukio-goose-tls home"><span class="brand-icon" aria-hidden="true">a</span>aukio-goose-tls</a>
+      <nav class="navigation" aria-label="Main navigation"><a href="../start/" aria-current="page">Quickstart</a><a href="../guide/">Guides</a><a href="../api/">API</a><a href="../commands/">Commands</a><a href="https://github.com/nicodes/aukio-goose-tls">GitHub</a></nav>
+    </div>
+  </header>
+  <main id="main">
+<div class="docs-layout wrap">
+  <aside class="on-page">
+    <nav aria-label="On this page">
+      <a href="#requirements">Requirements</a>
+      <a href="#clone">Clone and set up</a>
+      <a href="#get">Fetch a page over TLS</a>
+      <a href="#check">Check your checkout</a>
+      <a href="#project">Use it in your own program</a>
+    </nav>
+  </aside>
+  <article class="article">
+    <h1 class="visually-hidden">Quickstart</h1>
+<style>
+/* Aukio site-local styles. The shared theme files stay untouched. */
+.article table { width: 100%; border-collapse: collapse; margin: 1.1rem 0; font-size: .94rem; }
+.article th, .article td { text-align: left; vertical-align: top; padding: .6rem .75rem; border-bottom: 1px solid var(--line); }
+.article th { color: var(--text); background: var(--raised); font-weight: 650; }
+.article td { color: var(--muted); background: var(--panel); }
+.article td code, .article th code, .article li code, .article dd code, .article dt code {
+  color: var(--text); background: var(--raised); border-radius: .2em; padding: .1em .25em; font-size: .92em;
+}
+.article .table-scroll { overflow-x: auto; }
+.article ul, .article ol { color: var(--muted); max-width: 75ch; padding-left: 1.3rem; }
+.article li + li { margin-top: .35rem; }
+.article h3 { margin-top: 1.8rem; margin-bottom: .75rem; font-size: clamp(1.3rem, 2vw, 1.65rem); letter-spacing: -.025em; }
+.article section > h3:first-of-type { margin-top: 1.4rem; }
+.article dl { max-width: 75ch; }
+.article dt { margin-top: .85rem; color: var(--text); font-weight: 650; }
+.article dd { margin: .2rem 0 0; color: var(--muted); }
+.article .api-map { max-width: none; }
+.article .api-map dt { margin-top: 0; }
+.article .api-map dd a { color: inherit; }
+.api-entry { margin: 1rem 0; border: 1px solid var(--line); border-radius: .65rem; background: var(--panel); overflow: hidden; scroll-margin-top: 6rem; }
+.api-entry:target { border-color: var(--mint); }
+.api-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .7rem; padding: .55rem .9rem; background: var(--raised); font: 650 .95rem/1.4 var(--mono); }
+.api-head a:not(.api-source) { color: var(--text); text-decoration: none; }
+.api-kind { color: var(--lavender); font-weight: 500; }
+.api-source { margin-left: auto; font-weight: 400; font-size: .8rem; color: var(--muted); }
+.api-entry pre { overflow-x: auto; padding: .8rem .9rem; font: .88rem/1.6 var(--mono); border-bottom: 1px solid var(--line); }
+.api-entry p { padding: .75rem .9rem; max-width: none; }
+.sound-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .8rem; margin: 1.1rem 0; }
+.sound { padding: .8rem .9rem; border: 1px solid var(--line); border-radius: .6rem; background: var(--panel); }
+.sound strong { display: block; color: var(--text); margin-bottom: .1rem; }
+.sound span { display: block; color: var(--muted); font-size: .88rem; margin-bottom: .55rem; }
+.sound audio { width: 100%; height: 2.4rem; }
+.home-body { padding-block: 1rem 4rem; }
+.home-body > section + section { margin-top: 3rem; padding-top: 2.4rem; border-top: 1px solid var(--line); }
+.home-body h2 { margin-bottom: .9rem; font-size: clamp(1.7rem, 3vw, 2.28rem); letter-spacing: -.044em; }
+.home-body p { max-width: 75ch; color: var(--muted); }
+.home-body p + p { margin-top: .85rem; }
+.home-body p code, .home-body dd code { color: var(--text); background: var(--raised); border-radius: .2em; padding: .1em .25em; font-size: .92em; }
+</style>
+<section id="setup">
+  <h2 id="requirements">Requirements</h2>
+  <p>Coroutines exist only on Goose <code>main</code>, so this repository builds the Goose commit named in <code>goose.pin</code> (the commit Aukio pins) from source. You need <a href="https://mise.jdx.dev/">Mise</a>, Git and Python 3, a system C compiler for native builds (clang or gcc on Linux and macOS) and, on Linux, the SDL development packages listed under <a href="../commands/#goose">the Goose compiler</a>. The interop tests also need OpenSSL 3 and, for PostgreSQL, Docker or Podman.</p>
+</section>
+<section>
+  <h2 id="clone">Clone and set up</h2>
+  <figure class="output"><figcaption class="command-bar"><span class="terminal-prompt" aria-hidden="true">$</span><code>git clone https://github.com/nicodes/aukio-goose-tls.git &amp;&amp; cd aukio-goose-tls</code><button type="button" class="copy" data-copy aria-label="Copy command" hidden></button></figcaption></figure>
+  <figure class="output"><figcaption class="command-bar"><span class="terminal-prompt" aria-hidden="true">$</span><code>mise run setup</code><button type="button" class="copy" data-copy aria-label="Copy command" hidden></button></figcaption></figure>
+  <p>Setup installs CMake, Ninja and Python from the lockfile, builds the pinned compiler into <code>.artifacts/goose-build</code> (a few minutes the first time), and writes the git-ignored <code>platform/aukio.goose</code> next to each program.</p>
+</section>
+<section>
+  <h2 id="get">Fetch a page over TLS</h2>
+  <p>The example is two files: a task and a main file. Aukio has no name resolver yet, so you give an IP address and the name to check the certificate against. <a href="../assets/get-tasks.goose" download>get-tasks.goose</a> is <code>examples/get/tasks.goose</code>:</p>
+  <div class="listing"><div class="listing-bar"><strong><span class="file-icon" aria-hidden="true"></span>get-tasks.goose</strong><button type="button" class="copy" data-copy aria-label="Copy get-tasks.goose" hidden></button></div><pre tabindex="0"><code>// tasks.goose
+// Fetches / from an HTTPS server: connects, runs the TLS handshake (the certificate chain is checked against Mozilla&#x27;s
+// roots and the server name), sends a request, prints the first line of the answer and closes cleanly.
+var addr:        aukio::Addr = aukio::Addr {};
+var server_name: u8[&gt;..]     = [];
+
+// The connection lives in a global. The marker `Site` names it for the adapter&#x27;s coroutines: they are generic over a
+// marker, and the overload `aukio_tls_conn` hands them the connection.
+var conn: tls::ClientConnection = tls::ClientConnection { .. };
+struct Site {}
+fn aukio_tls_conn(m: Site) -&gt; tls::ClientConnection&amp; { return conn; }
+
+// One buffer for the request and for what comes back.
+var io: u8[4096] = [0; 4096];
+
+// Writes the request into `io` and returns its length. A coroutine cannot hold a resizable string across a wait, so the
+// text is built in an ordinary function.
+fn load_request() -&gt; i64 {
+    let request = str(&quot;GET / HTTP/1.0\r\nHost: &quot;, server_name, &quot;\r\nConnection: close\r\n\r\n&quot;);
+    for i in request.len { io[i] = request[i]; }
+    return request.len;
+}
+
+// Prints the status line, the first line of `io[..n]`.
+fn show_status(n: i64) {
+    var end = 0;
+    while end &lt; n &amp;&amp; io[end] != &#x27;\r&#x27; { end++; }
+    print(io[..end]);
+}
+
+coro fn get() -&gt; i64 yield aukio::Waits resume aukio::Event {
+    let o = aukio::tcp_socket(addr.v6);
+    guard o.err == aukio::Err.Ok else { print(&quot;socket: &quot;, o.err); return 1; }
+    var stream = o.stream;
+    let c = aukio_connect(stream, addr);
+    guard c == aukio::Err.Ok else { print(&quot;connect: &quot;, c); aukio::close(stream); return 1; }
+
+    // The default configuration offers ChaCha20-Poly1305 and AES-128-GCM and trusts Mozilla&#x27;s roots.
+    let started = aukio_tls::client_init(conn, tls::config_default(), server_name[..]);
+    guard aukio_tls::ok(started) else { print(&quot;client_init: &quot;, started.tls.detail[..]); aukio::close(stream); return 1; }
+    let h = aukio_tls_handshake(Site {}, stream);
+    guard aukio_tls::ok(h) else {
+        print(&quot;handshake: &quot;, aukio_tls::describe(h), &quot; &quot;, h.tls.detail[..]);
+        aukio::close(stream);
+        return 1;
+    }
+
+    let length = load_request();
+    let w = aukio_tls_write_all(Site {}, stream, io[..length]);
+    guard aukio_tls::ok(w.error) else { print(&quot;write: &quot;, aukio_tls::describe(w.error)); aukio::close(stream); return 1; }
+
+    var total = 0;
+    var first = true;
+    loop {
+        let r = aukio_tls_read(Site {}, stream, io[..]);
+        // A server may close without a close_notify; the data is complete for HTTP/1.0 framing, so stop quietly.
+        if r.error.kind == aukio_tls::Kind.Truncated { break; }
+        guard aukio_tls::ok(r.error) else { print(&quot;read: &quot;, aukio_tls::describe(r.error)); aukio::close(stream); return 1; }
+        if r.n == 0 { break; }
+        if first { show_status(r.n); first = false; }
+        total += r.n;
+    }
+    print(&quot;received &quot;, total, &quot; bytes over TLS, cipher suite &quot;, tls::cipher_suite(conn));
+    let s = aukio_tls_shutdown(Site {}, stream);
+    aukio::close(stream);
+    return 0;
+}
+
+root struct Tasks { gets: aukio::Cell&lt;get&gt;[&gt;..] = [] }
+var tasks: Tasks = Tasks { .. };</code></pre></div>
+  <p>The coroutine <code>get</code> connects with Aukio, starts the TLS connection with <code>aukio_tls::client_init</code> and waits in <code>aukio_tls_handshake</code>. The marker <code>Site</code> and the overload <code>aukio_tls_conn</code> tell the adapter which global holds the connection (<a href="../guide/#marker">why</a>). <a href="../assets/get-main.goose" download>get-main.goose</a> is <code>examples/get/main.goose</code>:</p>
+  <div class="listing"><div class="listing-bar"><strong><span class="file-icon" aria-hidden="true"></span>get-main.goose</strong><button type="button" class="copy" data-copy aria-label="Copy get-main.goose" hidden></button></div><pre tabindex="0"><code>// main.goose
+import aukio from &quot;github.com/nicodes/aukio@v0.2.0&quot;;
+import aukio_tls from &quot;../..&quot;;
+import tls from &quot;github.com/nicodes/goose-tls@v0.1.0&quot;;
+import platform.aukio;
+import tasks;
+import os;
+
+fn main() {
+    let a = args();
+    if a.len &lt; 3 {
+        write_stderr(&quot;usage: goose run examples/get/main.goose -- IP SERVER_NAME [PORT]\n&quot;);
+        exit(2);
+    }
+    let parsed = aukio::parse_addr(str(a[1], &quot;:&quot;, if a.len &gt; 3 { a[3] } else { &quot;443&quot; }));
+    if parsed.err != aukio::Err.Ok {
+        write_stderr(&quot;the first argument must be an IP address, such as 93.184.216.34 (Aukio has no name resolver yet)\n&quot;);
+        exit(2);
+    }
+    addr = parsed.addr;
+    server_name = str(a[2]);
+    let f = aukio::spawn(tasks, get {});
+    aukio::run(tasks);
+    exit(aukio::take_result(tasks.gets, f));
+}</code></pre></div>
+  <p>Run it against any HTTPS server. The first line is the HTTP status; the cipher suite is the number from the handshake (4867 is <code>TLS_CHACHA20_POLY1305_SHA256</code>, 4865 is <code>TLS_AES_128_GCM_SHA256</code>).</p>
+  <figure class="output"><figcaption class="command-bar"><span class="terminal-prompt" aria-hidden="true">$</span><code>mise exec -- goose run examples/get/main.goose -- 93.184.216.34 example.com</code><button type="button" class="copy" data-copy aria-label="Copy command" hidden></button></figcaption><pre>HTTP/1.1 200 OK
+received 888 bytes over TLS, cipher suite 4867</pre></figure>
+</section>
+<section>
+  <h2 id="check">Check your checkout</h2>
+  <figure class="output"><figcaption class="command-bar"><span class="terminal-prompt" aria-hidden="true">$</span><code>mise run build</code><button type="button" class="copy" data-copy aria-label="Copy command" hidden></button></figcaption></figure>
+  <figure class="output"><figcaption class="command-bar"><span class="terminal-prompt" aria-hidden="true">$</span><code>mise run test</code><button type="button" class="copy" data-copy aria-label="Copy command" hidden></button></figcaption></figure>
+  <p>All tasks are on the <a href="../commands/">Commands page</a>.</p>
+</section>
+<section>
+  <h2 id="project">Use it in your own program</h2>
+  <p>Import the three packages from your main file and compile with the Goose commit in <code>goose.pin</code>. Generate <code>platform/aukio.goose</code> for your program with Aukio's generator, naming your operating system (<code>linux</code> or <code>macos</code>; <a href="../assets/gen_platform.goose" download>gen_platform.goose</a> is the copy this repository uses), and add <code>/platform/</code> to your <code>.gitignore</code>.</p>
+  <div class="listing"><div class="listing-bar"><strong><span class="file-icon" aria-hidden="true"></span>main.goose</strong><button type="button" class="copy" data-copy aria-label="Copy imports" hidden></button></div><pre tabindex="0"><code>import aukio from "github.com/nicodes/aukio@v0.2.0";
+import aukio_tls from "github.com/nicodes/aukio-goose-tls@v0.1.0";
+import tls from "github.com/nicodes/goose-tls@v0.1.0";
+import platform.aukio;   // generated: see above
+import tasks;            // your coroutines and task table</code></pre></div>
+  <p>Packages are declared by the main file only, so it names all three even when your tasks file is the only one that uses <code>tls::</code>. Pin a tag or commit for reproducible builds.</p>
+</section>
+
+  </article>
+</div>
+  </main>
+</body>
+</html>

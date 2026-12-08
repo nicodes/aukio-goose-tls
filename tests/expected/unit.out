@@ -1,0 +1,18 @@
+peer closes: client_init true
+handshake: truncated
+not TLS: client_init true
+handshake: tls ErrorKind.TooLarge (record too large)
+alert: client_init true
+handshake: tls ErrorKind.PeerAlert (the peer sent a fatal alert)
+early use: client_init true
+write: misuse
+write bytes: 0
+silent peer: client_init true
+handshake done before the cancel: false
+handshake: cancelled
+virtual clock: 250 ms
+empty read: client_init true
+read: ok
+read bytes: 0
+scenarios finished: 6
+runtime holds: 0

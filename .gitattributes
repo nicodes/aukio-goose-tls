@@ -1,0 +1,5 @@
+*.goose text eol=lf
+*.py text eol=lf
+*.out text eol=lf
+*.sh text eol=lf
+*.md text eol=lf

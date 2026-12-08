@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="TLS 1.3 client streams for Aukio, built on goose-tls: connect, handshake, read, write and close over an Aukio TCP stream, in Goose.">
+  <meta name="theme-color" content="#101419">
+  <meta property="og:title" content="Commands · aukio-goose-tls">
+  <meta property="og:description" content="TLS 1.3 client streams for Aukio, built on goose-tls: connect, handshake, read, write and close over an Aukio TCP stream, in Goose.">
+
+  <title>Commands · aukio-goose-tls</title>
+  <link rel="canonical" href="https://nicodes.github.io/aukio-goose-tls/commands/">
+
+  <link rel="stylesheet" href="../assets/site.css">
+  <script src="../assets/site.js" defer></script>
+
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="brand" href="../" aria-label="aukio-goose-tls home"><span class="brand-icon" aria-hidden="true">a</span>aukio-goose-tls</a>
+      <nav class="navigation" aria-label="Main navigation"><a href="../start/">Quickstart</a><a href="../guide/">Guides</a><a href="../api/">API</a><a href="../commands/" aria-current="page">Commands</a><a href="https://github.com/nicodes/aukio-goose-tls">GitHub</a></nav>
+    </div>
+  </header>
+  <main id="main">
+<div class="docs-layout wrap">
+  <aside class="on-page">
+    <nav aria-label="On this page">
+      <a href="#tasks">Mise tasks</a>
+      <a href="#environment">Environment variables</a>
+      <a href="#goose">The Goose compiler</a>
+      <a href="#troubleshooting">Troubleshooting</a>
+    </nav>
+  </aside>
+  <article class="article">
+    <h1 class="visually-hidden">Commands</h1>
+<style>
+/* Aukio site-local styles. The shared theme files stay untouched. */
+.article table { width: 100%; border-collapse: collapse; margin: 1.1rem 0; font-size: .94rem; }
+.article th, .article td { text-align: left; vertical-align: top; padding: .6rem .75rem; border-bottom: 1px solid var(--line); }
+.article th { color: var(--text); background: var(--raised); font-weight: 650; }
+.article td { color: var(--muted); background: var(--panel); }
+.article td code, .article th code, .article li code, .article dd code, .article dt code {
+  color: var(--text); background: var(--raised); border-radius: .2em; padding: .1em .25em; font-size: .92em;
+}
+.article .table-scroll { overflow-x: auto; }
+.article ul, .article ol { color: var(--muted); max-width: 75ch; padding-left: 1.3rem; }
+.article li + li { margin-top: .35rem; }
+.article h3 { margin-top: 1.8rem; margin-bottom: .75rem; font-size: clamp(1.3rem, 2vw, 1.65rem); letter-spacing: -.025em; }
+.article section > h3:first-of-type { margin-top: 1.4rem; }
+.article dl { max-width: 75ch; }
+.article dt { margin-top: .85rem; color: var(--text); font-weight: 650; }
+.article dd { margin: .2rem 0 0; color: var(--muted); }
+.article .api-map { max-width: none; }
+.article .api-map dt { margin-top: 0; }
+.article .api-map dd a { color: inherit; }
+.api-entry { margin: 1rem 0; border: 1px solid var(--line); border-radius: .65rem; background: var(--panel); overflow: hidden; scroll-margin-top: 6rem; }
+.api-entry:target { border-color: var(--mint); }
+.api-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .7rem; padding: .55rem .9rem; background: var(--raised); font: 650 .95rem/1.4 var(--mono); }
+.api-head a:not(.api-source) { color: var(--text); text-decoration: none; }
+.api-kind { color: var(--lavender); font-weight: 500; }
+.api-source { margin-left: auto; font-weight: 400; font-size: .8rem; color: var(--muted); }
+.api-entry pre { overflow-x: auto; padding: .8rem .9rem; font: .88rem/1.6 var(--mono); border-bottom: 1px solid var(--line); }
+.api-entry p { padding: .75rem .9rem; max-width: none; }
+.sound-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .8rem; margin: 1.1rem 0; }
+.sound { padding: .8rem .9rem; border: 1px solid var(--line); border-radius: .6rem; background: var(--panel); }
+.sound strong { display: block; color: var(--text); margin-bottom: .1rem; }
+.sound span { display: block; color: var(--muted); font-size: .88rem; margin-bottom: .55rem; }
+.sound audio { width: 100%; height: 2.4rem; }
+.home-body { padding-block: 1rem 4rem; }
+.home-body > section + section { margin-top: 3rem; padding-top: 2.4rem; border-top: 1px solid var(--line); }
+.home-body h2 { margin-bottom: .9rem; font-size: clamp(1.7rem, 3vw, 2.28rem); letter-spacing: -.044em; }
+.home-body p { max-width: 75ch; color: var(--muted); }
+.home-body p + p { margin-top: .85rem; }
+.home-body p code, .home-body dd code { color: var(--text); background: var(--raised); border-radius: .2em; padding: .1em .25em; font-size: .92em; }
+</style>
+<section>
+  <h2 id="tasks">Mise tasks</h2>
+  <p>Run every command from a checkout, through Mise so that it uses the locked tools and the pinned Goose compiler.</p>
+  <div class="table-scroll"><table>
+    <thead><tr><th>Command</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>mise run help</code></td><td>Lists the tasks. Works offline.</td></tr>
+      <tr><td><code>mise run setup</code></td><td>Installs the locked CMake, Ninja and Python, builds the pinned Goose compiler into <code>.artifacts/goose-build</code>, and writes <code>platform/aukio.goose</code> for each program.</td></tr>
+      <tr><td><code>mise run build</code></td><td>Builds the example, the unit tests and the interop client as native executables, in release and debug.</td></tr>
+      <tr><td><code>mise run test</code></td><td>Runs <code>test:lint</code>, <code>test:unit</code>, <code>test:integration</code> and <code>test:security</code>.</td></tr>
+      <tr><td><code>mise run test:lint</code></td><td>Goose formatting, a type check of every program, that every coroutine is a generic <code>aukio_tls_*</code> function, that the tree has no C source and only the README as Markdown, and that the site's downloads and the README digest match the repository.</td></tr>
+      <tr><td><code>mise run test:unit</code></td><td>The simulation tests, interpreted in debug mode and as native release and debug builds (skip the native builds with <code>AUKIO_NATIVE=0</code>): a peer that closes, speaks something that is not TLS or sends an alert, calls out of order, and a handshake cancelled while the peer is silent.</td></tr>
+      <tr><td><code>mise run test:integration</code></td><td>Connects to <code>openssl s_server</code> with both cipher suites and ECDSA P-256, ECDSA P-384, RSA and Ed25519 certificates, and downloads 1.5 MiB. Linux and macOS; on Windows it reports itself as pending.</td></tr>
+      <tr><td><code>mise run test:security</code></td><td>Checks that a wrong server name, an unknown issuer, an expired and a not-yet-valid certificate, and a server that does not speak TLS are all refused, each for the right reason.</td></tr>
+      <tr><td><code>mise run test:postgres</code></td><td>Connects to PostgreSQL with TLS 1.3 in the official image pinned by digest (Docker or Podman): the SSLRequest, the handshake and a StartupMessage answered up to ReadyForQuery.</td></tr>
+      <tr><td><code>mise run test:public</code></td><td>Connects to a few public HTTPS sites, verifying their chains against Mozilla's roots. Needs the network and is not part of <code>mise run test</code>; a scheduled workflow runs it weekly.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+<section>
+  <h2 id="environment">Environment variables</h2>
+  <div class="table-scroll"><table>
+    <thead><tr><th>Variable</th><th>Effect</th></tr></thead>
+    <tbody>
+      <tr><td><code>OPENSSL</code></td><td>The OpenSSL 3 command line for the interop tests. Without it the tools look for Homebrew's <code>openssl@3</code> and then <code>openssl</code> on the path; macOS's own LibreSSL is refused.</td></tr>
+      <tr><td><code>AUKIO_NATIVE=0</code></td><td>Skips the native builds in <code>test:unit</code>, which the quick pull request check does.</td></tr>
+      <tr><td><code>GOOSE_HOME</code></td><td>Where Goose caches fetched packages. Mise sets it to <code>.artifacts/goose</code>.</td></tr>
+    </tbody>
+  </table></div>
+  <p>The interop client is a program of its own, <code>tests/interop/main.goose</code>. <code>python tools/interop.py openssl|security|postgres|public</code> starts the servers and runs it; to run it by hand, <code>goose run tests/interop/main.goose -- MODE IP PORT SERVER_NAME TRUST_ANCHOR NOW_OFFSET_SECONDS</code>, where MODE is <code>get</code>, <code>get:/path</code>, <code>postgres</code> or <code>refuse</code> and TRUST_ANCHOR is a DER file or <code>-</code> for the bundled roots only.</p>
+</section>
+<section>
+  <h2 id="goose">The Goose compiler</h2>
+  <p>Coroutines are on Goose <code>main</code> only. <code>goose.pin</code> names the commit, which is Aukio's, and <code>tools/setup_goose.py</code> clones <code>aardappel/goose</code> read-only, builds that exact commit with CMake and Ninja, and checks <code>goose --version</code> against the pin. Nothing is ever pushed to or patched in the Goose repository. On Linux the build needs the SDL development packages:</p>
+  <figure class="output"><figcaption class="command-bar"><span class="terminal-prompt" aria-hidden="true">$</span><code>sudo apt-get install -y pkg-config libx11-dev libxext-dev libxcursor-dev libxi-dev libxfixes-dev libxrandr-dev libxss-dev libxtst-dev libxkbcommon-dev libwayland-dev wayland-protocols libdrm-dev libgbm-dev libudev-dev libdbus-1-dev libasound2-dev libpulse-dev libpipewire-0.3-dev</code><button type="button" class="copy" data-copy aria-label="Copy command" hidden></button></figcaption></figure>
+  <figure class="output"><figcaption class="command-bar"><span class="terminal-prompt" aria-hidden="true">$</span><code>mise exec -- goose run --debug tests/unit/main.goose</code><button type="button" class="copy" data-copy aria-label="Copy command" hidden></button></figcaption></figure>
+  <p><code>--debug</code> adds overflow and tag checks. Use <code>goose build</code> for a native executable.</p>
+</section>
+<section>
+  <h2 id="troubleshooting">Troubleshooting</h2>
+  <dl>
+    <dt id="missing-platform">cannot find the module platform.aukio</dt>
+    <dd>The generated platform file is missing next to your main file. Run Aukio's <code>tools/gen_platform.goose</code> with the directory and your operating system, or <code>mise run setup</code> in this repository.</dd>
+    <dt id="unknown-conn">unknown function: aukio_tls_conn</dt>
+    <dd>Your program has no overload naming the connection for the marker you passed. Declare <code>fn aukio_tls_conn(m: Site) -> tls::ClientConnection&amp; { return conn; }</code> for your marker and global (<a href="../guide/#marker">the marker</a>).</dd>
+    <dt id="rooted">the block's value holds references rooted at sub#</dt>
+    <dd>You put a TLS call under <code>aukio_timeout</code> or <code>aukio_select2</code>. Run it in a task of its own and cancel the task instead (<a href="../guide/#cancel">deadlines</a>).</dd>
+    <dt id="recursive">recursive call cycle through a coroutine</dt>
+    <dd>You passed the connection to a coroutine of your own by reference and called that coroutine from two task kinds. Name the connection through a marker, as the adapter does.</dd>
+    <dt id="truncated">The read ends with Truncated</dt>
+    <dd>The server closed the TCP connection without a TLS close_notify. Some servers do (Google's front ends among them). When the protocol on top has its own framing, such as a content length, treat it as the end of the data.</dd>
+  </dl>
+</section>
+
+  </article>
+</div>
+  </main>
+</body>
+</html>

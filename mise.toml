@@ -1,0 +1,70 @@
+min_version = "2026.11.7"
+
+[tools]
+cmake = "4.1.2"
+ninja = "1.13.1"
+python = "3.13.11"
+
+[settings]
+lockfile = true
+lockfile_platforms = ["linux-x64", "linux-arm64", "macos-arm64", "macos-x64", "windows-x64"]
+task.run_auto_install = false
+
+[env]
+GOOSE_HOME = "{{config_root}}/.artifacts/goose"
+PYTHONUTF8 = "1"
+PYTHONDONTWRITEBYTECODE = "1"
+_.path = ["{{config_root}}/.artifacts/goose-build"]
+
+[tasks.help]
+description = "List the implemented tasks"
+run = "mise tasks ls"
+
+[tasks.setup]
+description = "Install the toolchain, build the pinned Goose compiler, fetch the packages and write the git-ignored platform files"
+run = [
+    "mise install --locked",
+    "python tools/setup_goose.py",
+    "python tools/gen_platforms.py {{os()}}",
+]
+
+[tasks.build]
+description = "Build the example, the unit tests and the interop client as native executables, in release and debug"
+run = "python tools/build.py"
+
+[tasks.test]
+description = "Run the lint, unit, integration and security checks"
+run = [
+    { task = "test:lint" },
+    { task = "test:unit" },
+    { task = "test:integration" },
+    { task = "test:security" },
+]
+
+[tasks."test:lint"]
+description = "Check formatting, that every program type-checks, coroutine naming, the pure-Goose tree and the site and README digests"
+run = [
+    "goose format --check .",
+    "python tools/run_tests.py check",
+    "python tools/lint.py",
+]
+
+[tasks."test:unit"]
+description = "Run the simulation tests: a peer that is not a TLS server, cancellation and calls out of order (interpreted, and native unless AUKIO_NATIVE=0)"
+run = "python tools/run_tests.py unit"
+
+[tasks."test:integration"]
+description = "Connect to openssl s_server with both cipher suites and ECDSA, RSA and Ed25519 certificates (Linux and macOS; pending on Windows)"
+run = "python tools/interop.py openssl"
+
+[tasks."test:security"]
+description = "Check that a wrong name, an unknown issuer, an expired or not-yet-valid certificate and a non-TLS server are refused"
+run = "python tools/interop.py security"
+
+[tasks."test:postgres"]
+description = "Connect to PostgreSQL with TLS in the official image pinned by digest (needs Docker or Podman and the network)"
+run = "python tools/interop.py postgres"
+
+[tasks."test:public"]
+description = "Connect to a few public HTTPS sites (needs the network; the scheduled workflow runs it, `mise run test` does not)"
+run = "python tools/interop.py public"
