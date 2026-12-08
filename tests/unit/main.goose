@@ -3,7 +3,7 @@
 // handshake against real servers is in tools/interop.py. Every line printed is compared with tests/expected/unit.out.
 import aukio from "github.com/nicodes/aukio@v0.2.0";
 import aukio_tls from "../..";
-import tls from "github.com/nicodes/goose-tls@7cf2e6d9a66449569debb75e0de0586853901978";
+import tls from "github.com/nicodes/goose-tls@v0.1.0";
 import platform.aukio;
 import tasks;
 
