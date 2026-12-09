@@ -41,6 +41,10 @@ run = [
     { task = "test:security" },
 ]
 
+[tasks.bench]
+description = "Connection-level benchmarks against tokio-rustls and OpenSSL (development-only; never part of test)"
+run = "python benchmarks/run.py"
+
 [tasks."test:lint"]
 description = "Check formatting, that every program type-checks, coroutine naming, the pure-Goose tree and the site and README digests"
 run = [

@@ -2,7 +2,8 @@
 
 1. Every coroutine of the package is a top-level `aukio_tls_*` function (draft 1), generic over a connection marker.
 2. The product is pure Goose: no tracked file is C, C++, Objective-C or another compiled source.
-3. The only tracked Markdown file is the root README.md.
+3. The only tracked Markdown files are the root README.md and benchmarks/README.md; the Rust reference program under
+   benchmarks/reference/ is the one foreign source (development-only, never part of the product).
 4. The public site in docs/ ships the repository's own example and platform generator byte for byte, and the README
    carries the digest of the reviewed source it was generated from.
 """
@@ -50,9 +51,9 @@ def tracked_files():
 def check_tree():
     problems = []
     for path in tracked_files():
-        if path.suffix.lower() in FOREIGN_SOURCE:
+        if path.suffix.lower() in FOREIGN_SOURCE and path.parts[:2] != ("benchmarks", "reference"):
             problems.append(f"{path}: the product is pure Goose, with no {path.suffix} source")
-        if path.suffix.lower() in {".md", ".markdown"} and path != Path("README.md"):
+        if path.suffix.lower() in {".md", ".markdown"} and path not in (Path("README.md"), Path("benchmarks/README.md")):
             problems.append(f"{path}: the root README.md is the only tracked Markdown file")
     return problems
 
