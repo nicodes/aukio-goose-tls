@@ -973,6 +973,7 @@ version = "0.1.0"
 dependencies = [
  "rustls",
  "rustls-rustcrypto",
+ "sha2",
  "tokio",
  "tokio-rustls",
 ]

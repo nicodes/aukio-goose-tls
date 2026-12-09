@@ -15,6 +15,7 @@ import json
 import os
 import platform
 import re
+import shlex
 import shutil
 import socket
 import statistics
@@ -26,6 +27,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 ART = ROOT / ".artifacts" / "bench"
+# CPUID bits cleared for OpenSSL and aws-lc so they run their generic code, like the plain x86-64 baseline: PCLMULQDQ, SSSE3,
+# SSE4.1, SSE4.2, MOVBE, POPCNT, AES-NI, OSXSAVE, AVX, F16C, RDRAND (word 1) and BMI1, AVX2, BMI2, AVX-512, RDSEED, ADX, SHA (word 2).
+IA32CAP = "~0x7ad8020200000000:~0xe00f0128"
 PORT = 24843
 
 
@@ -43,6 +47,51 @@ def version_of(cmd):
 
 def pin(cmd, cpu):
     return (["taskset", "-c", str(cpu)] if shutil.which("taskset") else []) + [str(c) for c in cmd]
+
+
+def cc_wrapper(mode):
+    """A `cc` that adds the CPU flags of the build mode, put first on PATH for goose build and cargo, so both sides of every
+    comparison are compiled for the same CPU. `baseline` is the architecture's default instruction set (x86-64 with SSE2,
+    what a user's plain `goose build` or `cargo build` produces); `native` is -march=native on both sides. Returns the
+    environment to build with and the flags, for the results file."""
+    real = shutil.which("cc") or shutil.which("clang") or shutil.which("gcc")
+    if real is None:
+        sys.exit("no C compiler on PATH")
+    machine = platform.machine().lower()
+    if mode == "native":
+        flags = ["-march=native"] if machine in ("x86_64", "amd64") else ["-mcpu=native"]
+    elif machine in ("x86_64", "amd64"):
+        # GCC and Clang spell the baseline CPU x86-64 and have a generic tuning; Zig's clang spells it x86_64 and tunes for it.
+        for candidate in (["-march=x86-64", "-mtune=generic"], ["-march=x86_64"]):
+            probe = subprocess.run([real, *candidate, "-c", "-x", "c", "-", "-o", os.devnull], input="int x;", capture_output=True, text=True)
+            if probe.returncode == 0:
+                flags = candidate
+                break
+        else:
+            sys.exit("the C compiler accepts neither -march=x86-64 nor -march=x86_64")
+    else:
+        flags = []  # arm64 compilers default to the architecture baseline
+    bin_dir = ART / "cc" / mode
+    bin_dir.mkdir(parents=True, exist_ok=True)
+    script = bin_dir / "cc"
+    script.write_text("#!/bin/sh\nexec %s %s \"$@\"\n" % (shlex.quote(real), " ".join(flags)))
+    script.chmod(0o755)
+    env = {**os.environ, "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}", "CC": str(script)}
+    # Baseline: the default Rust target (no target-cpu) and every RustCrypto crate that detects CPU features at run time is
+    # forced to its portable software path. The sha2 crate's `force-soft` is a Cargo feature (benchmarks/reference Cargo.toml).
+    soft = ["--cfg", "aes_force_soft", "--cfg", "polyval_force_soft", "--cfg", "chacha20_force_soft", "--cfg", "poly1305_force_soft",
+            "--cfg", 'curve25519_dalek_backend="serial"']
+    rustflags = ["-C", "target-cpu=native"] if mode == "native" else soft
+    env["CARGO_ENCODED_RUSTFLAGS"] = "\x1f".join(rustflags)
+    env.pop("RUSTFLAGS", None)
+    info = {"mode": mode, "goose_c_compiler": real, "goose_c_flags": flags + ["-O2"],
+            "rust_target_cpu": "native" if mode == "native" else "default (x86-64 baseline)" if machine in ("x86_64", "amd64") else "default",
+            "rustflags": " ".join(rustflags), "sha2": "Cargo feature force-soft",
+            "openssl_ia32cap": None if mode == "native" else IA32CAP,
+            "reference_c_flags": "aws-lc-sys is built by the cc crate with the same wrapper (" + " ".join(flags or ["no extra flags"]) + ")",
+            "runtime_dispatch": "OpenSSL and aws-lc choose AES-NI, SHA, PCLMULQDQ and AVX2/AVX-512 code at run time whatever the build flags; "
+                                "the runs mask those CPU features with OPENSSL_ia32cap, and a row that the mask does not change is marked as hardware-assisted"}
+    return env, info
 
 
 def lock_versions():
@@ -85,14 +134,17 @@ def main():
     ap.add_argument("--connections", type=int, default=300)
     ap.add_argument("--no-reference", action="store_true")
     ap.add_argument("--label", default="")
+    ap.add_argument("--build", choices=("baseline", "native"), default="baseline", help="CPU flags: generic x86-64 (published) or native (side note only)")
     ap.add_argument("--release", default="", help="the release being measured, as X.Y.Z (default: the latest tag)")
     args = ap.parse_args()
     ART.mkdir(parents=True, exist_ok=True)
-    sh(["goose", "build", HERE / "main.goose", "-o", ART / "client"])
+    env, build_info = cc_wrapper(args.build)
+    env_run = {**os.environ, **({"OPENSSL_ia32cap": IA32CAP} if args.build == "baseline" else {})}
+    sh(["goose", "build", HERE / "main.goose", "-o", ART / "client"], env=env)
     ref = None
     if not args.no_reference and shutil.which("cargo"):
-        sh(["cargo", "build", "--release", "--locked", "--manifest-path", HERE / "reference" / "tlsclient" / "Cargo.toml", "--target-dir", ART / "reference"])
-        ref = ART / "reference" / "release" / "tlsclient"
+        sh(["cargo", "build", "--release", "--locked", "--manifest-path", HERE / "reference" / "tlsclient" / "Cargo.toml", "--target-dir", ART / "reference" / args.build], env=env)
+        ref = ART / "reference" / args.build / "release" / "tlsclient"
     pki = make_pki()
     www = ART / "www"
     www.mkdir(exist_ok=True)
@@ -118,7 +170,7 @@ def main():
                     for provider in ("awslc", "rustcrypto"):
                         runs.append((f"tokio_rustls_{provider}", [ref, mode, provider, f"127.0.0.1:{PORT}", "test.example", root, arg]))
                 for label, cmd in runs:
-                    out = sh(pin(cmd, args.cpu)).stdout
+                    out = sh(pin(cmd, args.cpu), env=env_run).stdout
                     for k, (v, u) in parse(out).items():
                         key = k if k.startswith("tokio_rustls") else f"{label}_{k}"
                         samples.setdefault(key, []).append(v)
@@ -144,10 +196,11 @@ def main():
                     "connections_per_run": args.connections},
         "compilers": {"goose": version_of(["goose", "--version"]), "c": version_of(["cc", "--version"]), "rustc": version_of(["rustc", "--version"]),
                       "openssl": version_of(["openssl", "version"])},
+        "build": build_info,
         "references": lock_versions(),
         "metrics": metrics,
     }
-    out = HERE / "results" / f"{today}-v{version}.json"
+    out = HERE / "results" / f"{today}-v{version}{'' if args.build == 'baseline' else '-native'}.json"
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps(result, indent=2) + "\n")
     for k in sorted(metrics):
