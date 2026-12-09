@@ -1,0 +1,17 @@
+[package]
+name = "tlsclient"
+version = "0.1.0"
+edition = "2024"
+
+# Development-only reference for benchmarks/: a tokio-rustls client on a current_thread runtime, the same two modes as
+# benchmarks/main.goose, with the aws-lc-rs and RustCrypto providers of rustls.
+[dependencies]
+tokio = { version = "1", default-features = false, features = ["rt", "net", "io-util", "time"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["tls12"] }
+rustls = { version = "0.23", default-features = false, features = ["std", "aws-lc-rs", "tls12"] }
+rustls-rustcrypto = "0.0.2-alpha"
+# Cargo feature that forces the portable software SHA-2 (the run.py flags force the other RustCrypto crates the same way)
+sha2 = { version = "0.10", features = ["force-soft"] }
+
+[profile.release]
+opt-level = 3

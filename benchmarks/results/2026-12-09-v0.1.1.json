@@ -1,0 +1,141 @@
+{
+  "project": "aukio-goose-tls",
+  "version": "0.1.1",
+  "date": "2026-12-09",
+  "label": "generic x86-64 build",
+  "commit": "5aea1db846c8cc346b9b1b045393daacc7baec39",
+  "machine": {
+    "cpu": "AMD Ryzen AI 7 350 w/ Radeon 860M",
+    "os": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+    "kernel": "6.18.58.1-microsoft-standard-WSL2",
+    "python": "3.14.4"
+  },
+  "pinning": {
+    "tool": "taskset",
+    "cpu": "8",
+    "server_cpu": "7",
+    "rounds": 7,
+    "interleaved": true,
+    "connections_per_run": 300
+  },
+  "compilers": {
+    "goose": "goose v2026.5-58-g052dc6ff (runtime 7dae532b125a)",
+    "c": "clang version 20.1.2 (https://github.com/ziglang/zig-bootstrap 7ef74e656cf8ddbd6bf891a8475892aa1afa6891)",
+    "rustc": "rustc 1.94.0 (4a4ef493e 2026-03-02)",
+    "openssl": "OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)"
+  },
+  "build": {
+    "mode": "baseline",
+    "goose_c_compiler": "/home/nicodes/Work/aviorstudio/fianchetto-be/.artifacts/compiler/bin/cc",
+    "goose_c_flags": [
+      "-march=x86_64",
+      "-O2"
+    ],
+    "rust_target_cpu": "default (x86-64 baseline)",
+    "rustflags": "--cfg aes_force_soft --cfg polyval_force_soft --cfg chacha20_force_soft --cfg poly1305_force_soft --cfg curve25519_dalek_backend=\"serial\"",
+    "sha2": "Cargo feature force-soft",
+    "openssl_ia32cap": "~0x7ad8020200000000:~0xe00f0128",
+    "reference_c_flags": "aws-lc-sys is built by the cc crate with the same wrapper (-march=x86_64)",
+    "runtime_dispatch": "OpenSSL and aws-lc choose AES-NI, SHA, PCLMULQDQ and AVX2/AVX-512 code at run time whatever the build flags; the runs mask those CPU features with OPENSSL_ia32cap, and a row that the mask does not change is marked as hardware-assisted"
+  },
+  "references": {
+    "tokio": "1.54.1",
+    "tokio-rustls": "0.26.6",
+    "rustls": "0.23.48",
+    "rustls-rustcrypto": "0.0.2-alpha",
+    "aws-lc-rs": "1.19.0",
+    "aws-lc-sys": "0.47.0"
+  },
+  "metrics": {
+    "aukio_goose_tls_connect_per_s": {
+      "median": 332.6093982606052,
+      "min": 316.79774620452696,
+      "max": 365.9345425658183,
+      "runs": [
+        330.98908329157575,
+        365.9345425658183,
+        349.2194795631452,
+        337.32325842461324,
+        316.79774620452696,
+        332.6093982606052,
+        328.98485465803327
+      ],
+      "unit": "conn/s"
+    },
+    "tokio_rustls_awslc_connect_per_s": {
+      "median": 350.2625084985214,
+      "min": 341.26264482610765,
+      "max": 369.25450559208934,
+      "runs": [
+        367.50346270031383,
+        369.25450559208934,
+        349.91613624114,
+        346.40365794965226,
+        341.26264482610765,
+        350.2625084985214,
+        356.7799592567752
+      ],
+      "unit": "conn/s"
+    },
+    "tokio_rustls_rustcrypto_connect_per_s": {
+      "median": 229.42702198072388,
+      "min": 202.57672516486463,
+      "max": 240.88529237654706,
+      "runs": [
+        238.68736556605444,
+        240.88529237654706,
+        202.57672516486463,
+        205.80903421929804,
+        229.42702198072388,
+        216.937096703226,
+        230.12346061528675
+      ],
+      "unit": "conn/s"
+    },
+    "aukio_goose_tls_download_mb_per_s": {
+      "median": 234.2765920425477,
+      "min": 182.70331317992031,
+      "max": 245.9258726565373,
+      "runs": [
+        243.27421383939628,
+        244.45281493271364,
+        234.2765920425477,
+        182.70331317992031,
+        221.4466258459478,
+        212.8012206608178,
+        245.9258726565373
+      ],
+      "unit": "MB/s"
+    },
+    "tokio_rustls_awslc_download_mb_per_s": {
+      "median": 324.24370236256516,
+      "min": 292.29121753495974,
+      "max": 337.7239141425852,
+      "runs": [
+        337.7239141425852,
+        331.6753834237475,
+        327.7441881491805,
+        292.29121753495974,
+        324.24370236256516,
+        310.5569471633974,
+        323.07424283938985
+      ],
+      "unit": "MB/s"
+    },
+    "tokio_rustls_rustcrypto_download_mb_per_s": {
+      "median": 296.7362836409613,
+      "min": 283.9038705738821,
+      "max": 309.85579594397575,
+      "runs": [
+        305.13673163829486,
+        306.49453843338114,
+        290.7182094735784,
+        294.9177703396181,
+        296.7362836409613,
+        309.85579594397575,
+        283.9038705738821
+      ],
+      "unit": "MB/s"
+    }
+  }
+}

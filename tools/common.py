@@ -11,7 +11,7 @@ ARTIFACTS = ROOT / ".artifacts"
 EXE = ".exe" if os.name == "nt" else ""
 
 # Every directory holding a program that imports `platform.aukio`, relative to the repository root.
-PLATFORM_PROGRAMS = ("examples/get", "tests/unit", "tests/interop")
+PLATFORM_PROGRAMS = ("examples/get", "tests/unit", "tests/interop", "benchmarks")
 
 
 def os_name():

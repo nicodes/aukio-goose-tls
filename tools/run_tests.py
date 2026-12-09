@@ -14,7 +14,7 @@ import tempfile
 
 from common import ARTIFACTS, EXE, ROOT, goose_binary, goose_env, run
 
-PROGRAMS = ("examples/get/main.goose", "tests/unit/main.goose", "tests/interop/main.goose")
+PROGRAMS = ("examples/get/main.goose", "tests/unit/main.goose", "tests/interop/main.goose", "benchmarks/main.goose")
 TIMEOUT = 300
 
 

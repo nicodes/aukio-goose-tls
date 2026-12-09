@@ -20,7 +20,7 @@
   <header class="masthead">
     <div class="wrap masthead-inner">
       <a class="brand" href="../" aria-label="aukio-goose-tls home"><span class="brand-icon" aria-hidden="true">a</span>aukio-goose-tls</a>
-      <nav class="navigation" aria-label="Main navigation"><a href="../start/">Quickstart</a><a href="../guide/">Guides</a><a href="../api/">API</a><a href="../commands/" aria-current="page">Commands</a><a href="https://github.com/nicodes/aukio-goose-tls">GitHub</a></nav>
+      <nav class="navigation" aria-label="Main navigation"><a href="../start/">Quickstart</a><a href="../guide/">Guides</a><a href="../api/">API</a><a href="../commands/" aria-current="page">Commands</a><a href="../benchmarks/">Benchmarks</a><a href="https://github.com/nicodes/aukio-goose-tls">GitHub</a></nav>
     </div>
   </header>
   <main id="main">
@@ -90,6 +90,7 @@
       <tr><td><code>mise run test:integration</code></td><td>Connects to <code>openssl s_server</code> with both cipher suites and ECDSA P-256, ECDSA P-384, RSA and Ed25519 certificates, and downloads 1.5 MiB. Linux and macOS; on Windows it reports itself as pending.</td></tr>
       <tr><td><code>mise run test:security</code></td><td>Checks that a wrong server name, an unknown issuer, an expired and a not-yet-valid certificate, and a server that does not speak TLS are all refused, each for the right reason.</td></tr>
       <tr><td><code>mise run test:postgres</code></td><td>Connects to PostgreSQL with TLS 1.3 in the official image pinned by digest (Docker or Podman): the SSLRequest, the handshake and a StartupMessage answered up to ReadyForQuery.</td></tr>
+      <tr><td><code>mise run bench</code></td><td>Connection-level benchmarks against tokio-rustls and OpenSSL, pinned and interleaved, written to <code>benchmarks/results/</code>. Development-only, never part of <code>mise run test</code>.</td></tr>
       <tr><td><code>mise run test:public</code></td><td>Connects to a few public HTTPS sites, verifying their chains against Mozilla's roots. Needs the network and is not part of <code>mise run test</code>; a scheduled workflow runs it weekly.</td></tr>
     </tbody>
   </table></div>
