@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="TLS 1.3 client streams for Aukio, built on goose-tls: connect, handshake, read, write and close over an Aukio TCP stream, in Goose.">
+  <meta name="theme-color" content="#101419">
+  <meta property="og:title" content="Benchmarks · aukio-goose-tls">
+  <meta property="og:description" content="TLS 1.3 client streams for Aukio, built on goose-tls: connect, handshake, read, write and close over an Aukio TCP stream, in Goose.">
+
+  <title>Benchmarks · aukio-goose-tls</title>
+  <link rel="canonical" href="https://nicodes.github.io/aukio-goose-tls/benchmarks/">
+
+  <link rel="stylesheet" href="../assets/site.css">
+  <script src="../assets/site.js" defer></script>
+
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="brand" href="../" aria-label="aukio-goose-tls home"><span class="brand-icon" aria-hidden="true">a</span>aukio-goose-tls</a>
+      <nav class="navigation" aria-label="Main navigation"><a href="../start/">Quickstart</a><a href="../guide/">Guides</a><a href="../api/">API</a><a href="../commands/">Commands</a><a href="../benchmarks/" aria-current="page">Benchmarks</a><a href="https://github.com/nicodes/aukio-goose-tls">GitHub</a></nav>
+    </div>
+  </header>
+  <main id="main">
+<div class="docs-layout wrap">
+  <aside class="on-page">
+    <nav aria-label="On this page">
+      <a href="#results">Benchmarks</a>
+      <a href="#method">Method</a>
+      <a href="#table">Results against the references</a>
+      <a href="#rerun">Rerun</a>
+    </nav>
+  </aside>
+  <article class="article">
+    <h1 class="visually-hidden">Benchmarks</h1>
+<style>
+/* Aukio site-local styles. The shared theme files stay untouched. */
+.article table { width: 100%; border-collapse: collapse; margin: 1.1rem 0; font-size: .94rem; }
+.article th, .article td { text-align: left; vertical-align: top; padding: .6rem .75rem; border-bottom: 1px solid var(--line); }
+.article th { color: var(--text); background: var(--raised); font-weight: 650; }
+.article td { color: var(--muted); background: var(--panel); }
+.article td code, .article th code, .article li code, .article dd code, .article dt code {
+  color: var(--text); background: var(--raised); border-radius: .2em; padding: .1em .25em; font-size: .92em;
+}
+.article .table-scroll { overflow-x: auto; }
+.article ul, .article ol { color: var(--muted); max-width: 75ch; padding-left: 1.3rem; }
+.article li + li { margin-top: .35rem; }
+.article h3 { margin-top: 1.8rem; margin-bottom: .75rem; font-size: clamp(1.3rem, 2vw, 1.65rem); letter-spacing: -.025em; }
+.article section > h3:first-of-type { margin-top: 1.4rem; }
+.article dl { max-width: 75ch; }
+.article dt { margin-top: .85rem; color: var(--text); font-weight: 650; }
+.article dd { margin: .2rem 0 0; color: var(--muted); }
+.article .api-map { max-width: none; }
+.article .api-map dt { margin-top: 0; }
+.article .api-map dd a { color: inherit; }
+.api-entry { margin: 1rem 0; border: 1px solid var(--line); border-radius: .65rem; background: var(--panel); overflow: hidden; scroll-margin-top: 6rem; }
+.api-entry:target { border-color: var(--mint); }
+.api-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .7rem; padding: .55rem .9rem; background: var(--raised); font: 650 .95rem/1.4 var(--mono); }
+.api-head a:not(.api-source) { color: var(--text); text-decoration: none; }
+.api-kind { color: var(--lavender); font-weight: 500; }
+.api-source { margin-left: auto; font-weight: 400; font-size: .8rem; color: var(--muted); }
+.api-entry pre { overflow-x: auto; padding: .8rem .9rem; font: .88rem/1.6 var(--mono); border-bottom: 1px solid var(--line); }
+.api-entry p { padding: .75rem .9rem; max-width: none; }
+.sound-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .8rem; margin: 1.1rem 0; }
+.sound { padding: .8rem .9rem; border: 1px solid var(--line); border-radius: .6rem; background: var(--panel); }
+.sound strong { display: block; color: var(--text); margin-bottom: .1rem; }
+.sound span { display: block; color: var(--muted); font-size: .88rem; margin-bottom: .55rem; }
+.sound audio { width: 100%; height: 2.4rem; }
+.home-body { padding-block: 1rem 4rem; }
+.home-body > section + section { margin-top: 3rem; padding-top: 2.4rem; border-top: 1px solid var(--line); }
+.home-body h2 { margin-bottom: .9rem; font-size: clamp(1.7rem, 3vw, 2.28rem); letter-spacing: -.044em; }
+.home-body p { max-width: 75ch; color: var(--muted); }
+.home-body p + p { margin-top: .85rem; }
+.home-body p code, .home-body dd code { color: var(--text); background: var(--raised); border-radius: .2em; padding: .1em .25em; font-size: .92em; }
+</style>
+<section>
+  <h2 id="results">Benchmarks</h2>
+  <p>Measured 2026-12-09 on aukio-goose-tls 0.1.1 with goose-tls 0.2.1. These are connection-level numbers: what the adapter and the library do together over a real socket. The primitive and handshake numbers are on the <a href="https://nicodes.github.io/goose-tls/benchmarks/">goose-tls Benchmarks page</a>.</p>
+</section>
+<section>
+  <h2 id="method">Method</h2>
+  <ul>
+    <li>Machine: AMD Ryzen AI 7 350 under WSL2 (Linux 6.18), shared with other jobs, so the spread is wide and only the interleaved comparison inside this table means anything.</li>
+    <li>The client runs pinned to one CPU and <code>openssl s_server</code> (OpenSSL 3.5.5, TLS 1.3, ChaCha20-Poly1305, an Ed25519 chain) to another, with <code>taskset</code>. Each of 7 rounds runs every client once, in turn; the table shows the median and the minimum to maximum.</li>
+    <li>Connections per second: 300 sequential connections of TCP connect, handshake with chain validation and close_notify. Download: one 48 MiB file over one connection, read in 16 KiB steps.</li>
+    <li>References: tokio-rustls 0.26.6 on a <code>current_thread</code> runtime with rustls 0.23.48 and the aws-lc-rs 1.19.0 or rustls-rustcrypto 0.0.2-alpha provider, exact versions in <code>benchmarks/reference/tlsclient/Cargo.lock</code>. Goose is built with clang 20.1.2 (zig cc), Rust is 1.94.0.</li>
+  </ul>
+</section>
+<section>
+  <h2 id="table">Results against the references</h2>
+  <div class="table-scroll"><table>
+    <thead><tr><th>Benchmark</th><th>aukio-goose-tls</th><th>tokio-rustls aws-lc</th><th>tokio-rustls RustCrypto</th><th>Verdict</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>Connections per second</td><td>1,126 (763 to 1,467)</td><td>681 (486 to 828)</td><td>1,403 (824 to 1,756)</td><td>ahead of aws-lc, parity with RustCrypto (inside the spread)</td><td>The handshake is client signature checks and key agreement; goose-tls does Ed25519 and X25519 on wide multiplies, close to the RustCrypto crates. The aws-lc row is slower here and was not investigated further.</td></tr>
+      <tr><td>Download, MB/s</td><td>329 (240 to 376)</td><td>589 (448 to 710)</td><td>447 (348 to 510)</td><td>behind (0.56x of the best, 0.74x of RustCrypto)</td><td>Bulk decryption is the cost: goose-tls ChaCha20-Poly1305 runs at about 800 MB/s on SSE2 lane arrays, where the references use AVX2 and dispatch at run time (Goose has no vector types or CPU detection). The adapter itself adds a copy of at most 4 KiB per read step and a coroutine switch per record.</td></tr>
+    </tbody>
+  </table></div>
+  <p>OpenSSL's own <code>s_time</code> is not in the table: it runs against the same server process on one machine and measures the server.</p>
+</section>
+<section>
+  <h2 id="rerun">Rerun</h2>
+  <pre><code>mise run bench                       # everything; writes benchmarks/results/&lt;date&gt;-v&lt;release&gt;.json
+python benchmarks/run.py --cpu 8 --server-cpu 7 --rounds 7 --release 0.1.1
+python benchmarks/run.py --no-reference</code></pre>
+  <p>Needs <code>goose</code>, <code>openssl</code>, <code>taskset</code> (Linux) and, for the references, <code>cargo</code>. <code>mise run bench</code> is never part of <code>mise run test</code>. The harness is <code>benchmarks/main.goose</code> and <code>benchmarks/tasks.goose</code>; the runner pins, interleaves and records the machine, kernel, compilers, reference versions, commit and every raw run in the results file.</p>
+</section>
+
+  </article>
+</div>
+  </main>
+</body>
+</html>

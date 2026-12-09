@@ -1,7 +1,7 @@
 // main.goose
 import aukio from "github.com/nicodes/aukio@v0.2.0";
 import aukio_tls from "../..";
-import tls from "github.com/nicodes/goose-tls@v0.1.0";
+import tls from "github.com/nicodes/goose-tls@v0.2.1";
 import platform.aukio;
 import tasks;
 import os;
