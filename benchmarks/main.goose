@@ -7,9 +7,9 @@
 //     client download IP PORT SERVER_NAME TRUST_ANCHOR_DER /big.bin
 //
 // Each mode prints "name value unit" lines for benchmarks/run.py.
-import aukio from "github.com/nicodes/aukio@v0.2.0";
+import aukio from "github.com/nicodes/aukio@v0.4.1";
 import aukio_tls from "..";
-import tls from "github.com/nicodes/goose-tls@v0.2.1";
+import tls from "github.com/nicodes/goose-tls@v0.2.2";
 import platform.aukio;
 import tasks;
 import os;
