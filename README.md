@@ -1,4 +1,4 @@
-<!-- Generated from private documentation source. Do not edit directly. Source SHA256: 6fdf81b5d7123148d80fb99032bfcd801e9bcc514a23b55ed0a9981dd9f87ba5 -->
+<!-- Generated from private documentation source. Do not edit directly. Source SHA256: 30d48a1d4f0b5d520232091d1daf7e8f86b368ba0f4221fc04fcb2cadcc20e89 -->
 
 # aukio-goose-tls
 
@@ -46,9 +46,9 @@ received 888 bytes over TLS, cipher suite 4867
 Import the three packages by tag from your main file, and the generated platform file that selects Aukio's operating-system backend (Aukio's `tools/gen_platform.goose` writes it).
 
 ```goose
-import aukio from "github.com/nicodes/aukio@v0.2.0";
-import aukio_tls from "github.com/nicodes/aukio-goose-tls@v0.1.1";
-import tls from "github.com/nicodes/goose-tls@v0.2.1";
+import aukio from "github.com/nicodes/aukio@v0.4.1";
+import aukio_tls from "github.com/nicodes/aukio-goose-tls@v0.1.2";
+import tls from "github.com/nicodes/goose-tls@v0.2.2";
 import platform.aukio;
 import tasks;
 ```
