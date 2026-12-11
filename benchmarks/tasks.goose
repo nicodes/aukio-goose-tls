@@ -26,7 +26,7 @@ coro fn open(stream: aukio::TcpStream) -> aukio_tls::Error yield aukio::Waits re
     let started = aukio_tls::client_init(conn, config, server_name[..]);
     if !aukio_tls::ok(started) { return started; }
     tls::client_add_trust_anchor(conn, anchor);
-    return aukio_tls_handshake(Conn {}, stream);
+    return aukio_tls::handshake(Conn {}, stream);
 }
 
 coro fn session() -> i64 yield aukio::Waits resume aukio::Event {
@@ -37,12 +37,12 @@ coro fn session() -> i64 yield aukio::Waits resume aukio::Event {
             let o = aukio::tcp_socket(addr.v6);
             if o.err != aukio::Err.Ok { print("error=socket"); return 1; }
             var stream = o.stream;
-            let e = aukio_timeout(10000, aukio_connect { stream, addr });
+            let e = aukio::timeout(10000, aukio::connect { stream, addr });
             let ce = if e.finished { result(e.child) } else { aukio::Err.TimedOut };
             if ce != aukio::Err.Ok { print("error=connect"); aukio::close(stream); return 1; }
             let h = open(stream);
             if !aukio_tls::ok(h) { print("error=handshake:", aukio_tls::describe(h)); aukio::close(stream); return 1; }
-            let c = aukio_tls_shutdown(Conn {}, stream);
+            let c = aukio_tls::shutdown(Conn {}, stream);
             aukio::close(stream);
         }
         let ns = time_ns() - t0;
@@ -52,18 +52,18 @@ coro fn session() -> i64 yield aukio::Waits resume aukio::Event {
     let o = aukio::tcp_socket(addr.v6);
     if o.err != aukio::Err.Ok { return 1; }
     var stream = o.stream;
-    let e = aukio_timeout(10000, aukio_connect { stream, addr });
+    let e = aukio::timeout(10000, aukio::connect { stream, addr });
     let ce = if e.finished { result(e.child) } else { aukio::Err.TimedOut };
     if ce != aukio::Err.Ok { print("error=connect"); aukio::close(stream); return 1; }
     let h = open(stream);
     if !aukio_tls::ok(h) { print("error=handshake:", aukio_tls::describe(h)); aukio::close(stream); return 1; }
     let n = load(str("GET ", path, " HTTP/1.0\r\nHost: ", server_name, "\r\nConnection: close\r\n\r\n"));
-    let w = aukio_tls_write_all(Conn {}, stream, io[..n]);
+    let w = aukio_tls::write_all(Conn {}, stream, io[..n]);
     if !aukio_tls::ok(w.error) { print("error=write"); return 1; }
     var bytes = 0;
     let t0 = time_ns();
     loop {
-        let r = aukio_tls_read(Conn {}, stream, io[..]);
+        let r = aukio_tls::read(Conn {}, stream, io[..]);
         if r.error.kind == aukio_tls::Kind.Truncated { break; }
         if !aukio_tls::ok(r.error) { print("error=read:", aukio_tls::describe(r.error)); return 1; }
         if r.n == 0 { break; }

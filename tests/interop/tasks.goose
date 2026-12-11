@@ -77,7 +77,7 @@ coro fn open(stream: aukio::TcpStream) -> aukio_tls::Error yield aukio::Waits re
     let started = aukio_tls::client_init(conn, config, server_name[..]);
     if !aukio_tls::ok(started) { return started; }
     if anchor.len > 0 { tls::client_add_trust_anchor(conn, anchor); }
-    return aukio_tls_handshake(Conn {}, stream);
+    return aukio_tls::handshake(Conn {}, stream);
 }
 
 coro fn get(stream: aukio::TcpStream) -> i64 yield aukio::Waits resume aukio::Event {
@@ -87,10 +87,10 @@ coro fn get(stream: aukio::TcpStream) -> i64 yield aukio::Waits resume aukio::Ev
     print("suite=", tls::cipher_suite(conn));
     var ended = false;
     let n = load(str("GET ", path, " HTTP/1.0\r\nHost: ", server_name, "\r\nConnection: close\r\n\r\n"));
-    let w = aukio_tls_write_all(Conn {}, stream, io[..n]);
+    let w = aukio_tls::write_all(Conn {}, stream, io[..n]);
     if !aukio_tls::ok(w.error) { say_failure("write", w.error); return 1; }
     loop {
-        let r = aukio_tls_read(Conn {}, stream, io[..]);
+        let r = aukio_tls::read(Conn {}, stream, io[..]);
         if r.error.kind == aukio_tls::Kind.Truncated {
             // Some servers (Google's among them) close without a close_notify: the data is complete by HTTP/1.0 framing, but report it.
             say("end", "truncated");
@@ -105,7 +105,7 @@ coro fn get(stream: aukio::TcpStream) -> i64 yield aukio::Waits resume aukio::Ev
     say("status", status_line[..status_len]);
     print("body_bytes=", body_bytes);
     say("body_sha256", hex(sha256::finish(body))[..]);
-    let c = aukio_tls_shutdown(Conn {}, stream);
+    let c = aukio_tls::shutdown(Conn {}, stream);
     if !aukio_tls::ok(c) { say_failure("shutdown", c); }
     return 0;
 }
@@ -115,9 +115,9 @@ coro fn get(stream: aukio::TcpStream) -> i64 yield aukio::Waits resume aukio::Ev
 coro fn postgres(stream: aukio::TcpStream) -> i64 yield aukio::Waits resume aukio::Event {
     let ssl_request: u8[8] = [0, 0, 0, 8, 4, 210, 22, 47];
     for i in 8 { io[i] = ssl_request[i]; }
-    let w = aukio_write_all(stream, io[..8]);
+    let w = aukio::write_all(stream, io[..8]);
     if w.err != aukio::Err.Ok { print("sslrequest=io:", w.err); return 1; }
-    let r = aukio_read(stream, io[..1]);
+    let r = aukio::read(stream, io[..1]);
     if r.err != aukio::Err.Ok || r.n != 1 { print("sslrequest=no-answer"); return 1; }
     if io[0] != 'S' { print("sslrequest=refused:", io[0]); return 1; }
     say("sslrequest", "accepted");
@@ -131,7 +131,7 @@ coro fn postgres(stream: aukio::TcpStream) -> i64 yield aukio::Waits resume auki
     io[0] = 0; io[1] = 0; io[2] = (length >> 8) as! u8; io[3] = (length & 255) as! u8;
     io[4] = 0; io[5] = 3; io[6] = 0; io[7] = 0;
     for i in params.len { io[8 + i] = params[i]; }
-    let s = aukio_tls_write_all(Conn {}, stream, io[..length]);
+    let s = aukio_tls::write_all(Conn {}, stream, io[..length]);
     if !aukio_tls::ok(s.error) { say_failure("startup", s.error); return 1; }
     // Read backend messages until ReadyForQuery ('Z') or an error ('E'); `want` counts bytes of the current message.
     var kinds: i64 = 0;
@@ -139,7 +139,7 @@ coro fn postgres(stream: aukio::TcpStream) -> i64 yield aukio::Waits resume auki
     var ready = false;
     var errored = false;
     while !ready && !errored && got < 8192 {
-        let m = aukio_tls_read(Conn {}, stream, io[got..8192]);
+        let m = aukio_tls::read(Conn {}, stream, io[got..8192]);
         if !aukio_tls::ok(m.error) { say_failure("reply", m.error); return 1; }
         if m.n == 0 { break; }
         got += m.n;
@@ -158,8 +158,8 @@ coro fn postgres(stream: aukio::TcpStream) -> i64 yield aukio::Waits resume auki
     if !ready { say("startup", "no-ready-for-query"); return 1; }
     say("startup", "ready-for-query");
     io[0] = 'X'; io[1] = 0; io[2] = 0; io[3] = 0; io[4] = 4;
-    let t = aukio_tls_write_all(Conn {}, stream, io[..5]);
-    let c = aukio_tls_shutdown(Conn {}, stream);
+    let t = aukio_tls::write_all(Conn {}, stream, io[..5]);
+    let c = aukio_tls::shutdown(Conn {}, stream);
     return 0;
 }
 
@@ -167,7 +167,7 @@ coro fn session() -> i64 yield aukio::Waits resume aukio::Event {
     let o = aukio::tcp_socket(addr.v6);
     if o.err != aukio::Err.Ok { print("connect=io:", o.err); return 1; }
     var stream = o.stream;
-    let e = aukio_timeout(10000, aukio_connect { stream, addr });
+    let e = aukio::timeout(10000, aukio::connect { stream, addr });
     let ce = if e.finished { result(e.child) } else { aukio::Err.TimedOut };
     if ce != aukio::Err.Ok { print("connect=io:", ce); aukio::close(stream); return 1; }
     var code = 0;

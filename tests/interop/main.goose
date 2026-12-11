@@ -8,7 +8,7 @@
 // SSLRequest, the handshake, a StartupMessage and the server's reply) or `refuse` (the handshake must fail; the
 // failure kind is printed). TRUST_ANCHOR is a DER file, or `-` for the bundled roots only. NOW_OFFSET_SECONDS moves the
 // client's clock, to test expired and not-yet-valid certificates.
-import aukio from "github.com/nicodes/aukio@v0.4.1";
+import aukio from "github.com/nicodes/aukio@v0.5.0";
 import aukio_tls from "../..";
 import tls from "github.com/nicodes/goose-tls@v0.2.2";
 import platform.aukio;

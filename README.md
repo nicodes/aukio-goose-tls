@@ -1,4 +1,4 @@
-<!-- Generated from private documentation source. Do not edit directly. Source SHA256: 30d48a1d4f0b5d520232091d1daf7e8f86b368ba0f4221fc04fcb2cadcc20e89 -->
+<!-- Generated from private documentation source. Do not edit directly. Source SHA256: fb30f5e312a215634b431bb6cb86cac70c67e8c41e238539190f5656ce154007 -->
 
 # aukio-goose-tls
 
@@ -46,8 +46,8 @@ received 888 bytes over TLS, cipher suite 4867
 Import the three packages by tag from your main file, and the generated platform file that selects Aukio's operating-system backend (Aukio's `tools/gen_platform.goose` writes it).
 
 ```goose
-import aukio from "github.com/nicodes/aukio@v0.4.1";
-import aukio_tls from "github.com/nicodes/aukio-goose-tls@v0.1.2";
+import aukio from "github.com/nicodes/aukio@v0.5.0";
+import aukio_tls from "github.com/nicodes/aukio-goose-tls@v0.2.0";
 import tls from "github.com/nicodes/goose-tls@v0.2.2";
 import platform.aukio;
 import tasks;
@@ -61,13 +61,13 @@ struct Site {}
 fn aukio_tls_conn(m: Site) -> tls::ClientConnection& { return conn; }
 
 coro fn fetch(stream: aukio::TcpStream) -> i64 yield aukio::Waits resume aukio::Event {
-    // `stream` was made by aukio::tcp_socket() and connected with aukio_connect.
+    // `stream` was made by aukio::tcp_socket() and connected with aukio::connect.
     let started = aukio_tls::client_init(conn, tls::config_default(), "example.com");
-    let h = aukio_tls_handshake(Site {}, stream);          // the certificate is checked here
+    let h = aukio_tls::handshake(Site {}, stream);          // the certificate is checked here
     if !aukio_tls::ok(h) { return 1; }
-    let w = aukio_tls_write_all(Site {}, stream, request[..n]);
-    let r = aukio_tls_read(Site {}, stream, buffer[..]);   // r.n is 0 after the peer's close_notify
-    let s = aukio_tls_shutdown(Site {}, stream);
+    let w = aukio_tls::write_all(Site {}, stream, request[..n]);
+    let r = aukio_tls::read(Site {}, stream, buffer[..]);   // r.n is 0 after the peer's close_notify
+    let s = aukio_tls::shutdown(Site {}, stream);
     aukio::close(stream);
     return 0;
 }
@@ -75,7 +75,7 @@ coro fn fetch(stream: aukio::TcpStream) -> i64 yield aukio::Waits resume aukio::
 
 `aukio_tls::client_init` starts the connection: it reads random bytes and the time from the operating system and sends the server name as SNI. Add extra trust anchors with `tls::client_add_trust_anchor(conn, der)` before the handshake, and `tls::client_reset(conn)` to reuse the variable for the next connection. Calls return an `aukio_tls::Error` or `aukio_tls::Io` with the kind of failure: transport, TLS, truncated stream or cancellation.
 
-One task owns a connection. To put a deadline on a call, run it in a task of its own and cancel the task with `aukio::cancel`: a combinator such as `aukio_timeout` does not accept these frames yet. Compile with the Goose commit in `goose.pin`.
+One task owns a connection. To put a deadline on a call, run it in a task of its own and cancel the task with `aukio::cancel`: a combinator such as `aukio::timeout` does not accept these frames yet. Compile with the Goose commit in `goose.pin`.
 
 ## Develop
 

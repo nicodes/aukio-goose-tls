@@ -32,13 +32,13 @@ coro fn get() -> i64 yield aukio::Waits resume aukio::Event {
     let o = aukio::tcp_socket(addr.v6);
     guard o.err == aukio::Err.Ok else { print("socket: ", o.err); return 1; }
     var stream = o.stream;
-    let c = aukio_connect(stream, addr);
+    let c = aukio::connect(stream, addr);
     guard c == aukio::Err.Ok else { print("connect: ", c); aukio::close(stream); return 1; }
 
     // The default configuration offers ChaCha20-Poly1305 and AES-128-GCM and trusts Mozilla's roots.
     let started = aukio_tls::client_init(conn, tls::config_default(), server_name[..]);
     guard aukio_tls::ok(started) else { print("client_init: ", started.tls.detail[..]); aukio::close(stream); return 1; }
-    let h = aukio_tls_handshake(Site {}, stream);
+    let h = aukio_tls::handshake(Site {}, stream);
     guard aukio_tls::ok(h) else {
         print("handshake: ", aukio_tls::describe(h), " ", h.tls.detail[..]);
         aukio::close(stream);
@@ -46,13 +46,13 @@ coro fn get() -> i64 yield aukio::Waits resume aukio::Event {
     }
 
     let length = load_request();
-    let w = aukio_tls_write_all(Site {}, stream, io[..length]);
+    let w = aukio_tls::write_all(Site {}, stream, io[..length]);
     guard aukio_tls::ok(w.error) else { print("write: ", aukio_tls::describe(w.error)); aukio::close(stream); return 1; }
 
     var total = 0;
     var first = true;
     loop {
-        let r = aukio_tls_read(Site {}, stream, io[..]);
+        let r = aukio_tls::read(Site {}, stream, io[..]);
         // A server may close without a close_notify; the data is complete for HTTP/1.0 framing, so stop quietly.
         if r.error.kind == aukio_tls::Kind.Truncated { break; }
         guard aukio_tls::ok(r.error) else { print("read: ", aukio_tls::describe(r.error)); aukio::close(stream); return 1; }
@@ -61,7 +61,7 @@ coro fn get() -> i64 yield aukio::Waits resume aukio::Event {
         total += r.n;
     }
     print("received ", total, " bytes over TLS, cipher suite ", tls::cipher_suite(conn));
-    let s = aukio_tls_shutdown(Site {}, stream);
+    let s = aukio_tls::shutdown(Site {}, stream);
     aukio::close(stream);
     return 0;
 }
