@@ -1,6 +1,7 @@
 """The repository checks that Goose's own formatter and checker do not cover.
 
-1. Every coroutine of the package is a top-level `aukio_tls_*` function (draft 1), generic over a connection marker.
+1. Every coroutine of the package is an `aukio_tls::*` function, generic over a connection marker (draft 47). The
+   deprecated `aukio_tls_*` wrappers of src/deprecated.goose are the only top-level coroutines.
 2. The product is pure Goose: no tracked file is C, C++, Objective-C or another compiled source, except the Rust
    reference program under benchmarks/reference/ (development-only, never part of the product).
 3. The only tracked Markdown file is the root README.md.
@@ -17,7 +18,7 @@ import sys
 from common import ROOT
 
 PACKAGE = ("aukio_tls.goose", "src")
-COROUTINE = re.compile(r"^coro\s+fn\s+(\w+)\s*(<[^>]*>)?\s*\(", re.MULTILINE)
+COROUTINE = re.compile(r"^coro\s+fn\s+(\w+(?:::\w+)?)\s*(<[^>]*>)?\s*\(", re.MULTILINE)
 FOREIGN_SOURCE = {".c", ".h", ".cc", ".cpp", ".cxx", ".hpp", ".m", ".mm", ".rs", ".zig", ".s", ".asm"}
 README_HEADER = re.compile(
     r"\A<!-- Generated from private documentation source\. Do not edit directly\. Source SHA256: ([0-9a-f]{64}) -->\n\n"
@@ -36,8 +37,8 @@ def check_coroutines():
     for path in package_files():
         for match in COROUTINE.finditer(path.read_text(encoding="utf-8")):
             name = match.group(1)
-            if not name.startswith("aukio_tls_"):
-                problems.append(f"{path.relative_to(ROOT)}: coroutine {name} is not named aukio_tls_*")
+            if not name.startswith("aukio_tls::"):
+                problems.append(f"{path.relative_to(ROOT)}: coroutine {name} is not named aukio_tls::*")
             if not match.group(2):
                 problems.append(f"{path.relative_to(ROOT)}: coroutine {name} is not generic over a connection marker (draft 47)")
     return problems

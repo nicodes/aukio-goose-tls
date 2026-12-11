@@ -123,13 +123,13 @@ coro fn get() -&gt; i64 yield aukio::Waits resume aukio::Event {
     let o = aukio::tcp_socket(addr.v6);
     guard o.err == aukio::Err.Ok else { print(&quot;socket: &quot;, o.err); return 1; }
     var stream = o.stream;
-    let c = aukio_connect(stream, addr);
+    let c = aukio::connect(stream, addr);
     guard c == aukio::Err.Ok else { print(&quot;connect: &quot;, c); aukio::close(stream); return 1; }
 
     // The default configuration offers ChaCha20-Poly1305 and AES-128-GCM and trusts Mozilla&#x27;s roots.
     let started = aukio_tls::client_init(conn, tls::config_default(), server_name[..]);
     guard aukio_tls::ok(started) else { print(&quot;client_init: &quot;, started.tls.detail[..]); aukio::close(stream); return 1; }
-    let h = aukio_tls_handshake(Site {}, stream);
+    let h = aukio_tls::handshake(Site {}, stream);
     guard aukio_tls::ok(h) else {
         print(&quot;handshake: &quot;, aukio_tls::describe(h), &quot; &quot;, h.tls.detail[..]);
         aukio::close(stream);
@@ -137,13 +137,13 @@ coro fn get() -&gt; i64 yield aukio::Waits resume aukio::Event {
     }
 
     let length = load_request();
-    let w = aukio_tls_write_all(Site {}, stream, io[..length]);
+    let w = aukio_tls::write_all(Site {}, stream, io[..length]);
     guard aukio_tls::ok(w.error) else { print(&quot;write: &quot;, aukio_tls::describe(w.error)); aukio::close(stream); return 1; }
 
     var total = 0;
     var first = true;
     loop {
-        let r = aukio_tls_read(Site {}, stream, io[..]);
+        let r = aukio_tls::read(Site {}, stream, io[..]);
         // A server may close without a close_notify; the data is complete for HTTP/1.0 framing, so stop quietly.
         if r.error.kind == aukio_tls::Kind.Truncated { break; }
         guard aukio_tls::ok(r.error) else { print(&quot;read: &quot;, aukio_tls::describe(r.error)); aukio::close(stream); return 1; }
@@ -152,16 +152,16 @@ coro fn get() -&gt; i64 yield aukio::Waits resume aukio::Event {
         total += r.n;
     }
     print(&quot;received &quot;, total, &quot; bytes over TLS, cipher suite &quot;, tls::cipher_suite(conn));
-    let s = aukio_tls_shutdown(Site {}, stream);
+    let s = aukio_tls::shutdown(Site {}, stream);
     aukio::close(stream);
     return 0;
 }
 
 root struct Tasks { gets: aukio::Cell&lt;get&gt;[&gt;..] = [] }
 var tasks: Tasks = Tasks { .. };</code></pre></div>
-  <p>The coroutine <code>get</code> connects with Aukio, starts the TLS connection with <code>aukio_tls::client_init</code> and waits in <code>aukio_tls_handshake</code>. The marker <code>Site</code> and the overload <code>aukio_tls_conn</code> tell the adapter which global holds the connection (<a href="../guide/#marker">why</a>). <a href="../assets/get-main.goose" download>get-main.goose</a> is <code>examples/get/main.goose</code>:</p>
+  <p>The coroutine <code>get</code> connects with Aukio, starts the TLS connection with <code>aukio_tls::client_init</code> and waits in <code>aukio_tls::handshake</code>. The marker <code>Site</code> and the overload <code>aukio_tls_conn</code> tell the adapter which global holds the connection (<a href="../guide/#marker">why</a>). <a href="../assets/get-main.goose" download>get-main.goose</a> is <code>examples/get/main.goose</code>:</p>
   <div class="listing"><div class="listing-bar"><strong><span class="file-icon" aria-hidden="true"></span>get-main.goose</strong><button type="button" class="copy" data-copy aria-label="Copy get-main.goose" hidden></button></div><pre tabindex="0"><code>// main.goose
-import aukio from &quot;github.com/nicodes/aukio@v0.4.1&quot;;
+import aukio from &quot;github.com/nicodes/aukio@v0.5.0&quot;;
 import aukio_tls from &quot;../..&quot;;
 import tls from &quot;github.com/nicodes/goose-tls@v0.2.2&quot;;
 import platform.aukio;
@@ -198,8 +198,8 @@ received 888 bytes over TLS, cipher suite 4867</pre></figure>
 <section>
   <h2 id="project">Use it in your own program</h2>
   <p>Import the three packages from your main file and compile with the Goose commit in <code>goose.pin</code>. Generate <code>platform/aukio.goose</code> for your program with Aukio's generator, naming your operating system (<code>linux</code> or <code>macos</code>; <a href="../assets/gen_platform.goose" download>gen_platform.goose</a> is the copy this repository uses), and add <code>/platform/</code> to your <code>.gitignore</code>.</p>
-  <div class="listing"><div class="listing-bar"><strong><span class="file-icon" aria-hidden="true"></span>main.goose</strong><button type="button" class="copy" data-copy aria-label="Copy imports" hidden></button></div><pre tabindex="0"><code>import aukio from "github.com/nicodes/aukio@v0.4.1";
-import aukio_tls from "github.com/nicodes/aukio-goose-tls@v0.1.2";
+  <div class="listing"><div class="listing-bar"><strong><span class="file-icon" aria-hidden="true"></span>main.goose</strong><button type="button" class="copy" data-copy aria-label="Copy imports" hidden></button></div><pre tabindex="0"><code>import aukio from "github.com/nicodes/aukio@v0.5.0";
+import aukio_tls from "github.com/nicodes/aukio-goose-tls@v0.2.0";
 import tls from "github.com/nicodes/goose-tls@v0.2.2";
 import platform.aukio;   // generated: see above
 import tasks;            // your coroutines and task table</code></pre></div>

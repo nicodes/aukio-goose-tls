@@ -54,7 +54,7 @@ fn detail_tls_error(e: tls::Error) -> Error {
 // says what the client offers (start from `tls::config_default()`). The key-exchange randomness comes from the
 // operating system, and `config.now` is filled from the clock when it is 0. Declare `conn` as a global
 // `var conn = tls::ClientConnection { .. };`, add any extra trust anchors with `tls::client_add_trust_anchor`, then
-// wait for `aukio_tls_handshake`. Returns `Kind.Misuse` when the system's random source fails.
+// wait for `aukio_tls::handshake`. Returns `Kind.Misuse` when the system's random source fails.
 fn client_init(conn: tls::ClientConnection&, config: tls::Config, server_name: const u8[:]) -> Error {
     var c = config;
     if c.now == 0 { c.now = time_ns() / 1000000000; }

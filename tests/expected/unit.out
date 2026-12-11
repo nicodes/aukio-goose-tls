@@ -14,5 +14,8 @@ virtual clock: 250 ms
 empty read: client_init true
 read: ok
 read bytes: 0
-scenarios finished: 6
+deprecated names: client_init true
+deprecated handshake: truncated
+deprecated read: ok
+scenarios finished: 7
 runtime holds: 0

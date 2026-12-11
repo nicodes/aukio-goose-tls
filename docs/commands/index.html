@@ -85,7 +85,7 @@
       <tr><td><code>mise run setup</code></td><td>Installs the locked CMake, Ninja and Python, builds the pinned Goose compiler into <code>.artifacts/goose-build</code>, and writes <code>platform/aukio.goose</code> for each program.</td></tr>
       <tr><td><code>mise run build</code></td><td>Builds the example, the unit tests and the interop client as native executables, in release and debug.</td></tr>
       <tr><td><code>mise run test</code></td><td>Runs <code>test:lint</code>, <code>test:unit</code>, <code>test:integration</code> and <code>test:security</code>.</td></tr>
-      <tr><td><code>mise run test:lint</code></td><td>Goose formatting, a type check of every program, that every coroutine is a generic <code>aukio_tls_*</code> function, that the tree has no C source and only the README as Markdown, and that the site's downloads and the README digest match the repository.</td></tr>
+      <tr><td><code>mise run test:lint</code></td><td>Goose formatting, a type check of every program, that every coroutine is a generic <code>aukio_tls::*</code> function, that the tree has no C source and only the README as Markdown, and that the site's downloads and the README digest match the repository.</td></tr>
       <tr><td><code>mise run test:unit</code></td><td>The simulation tests, interpreted in debug mode and as native release and debug builds (skip the native builds with <code>AUKIO_NATIVE=0</code>): a peer that closes, speaks something that is not TLS or sends an alert, calls out of order, and a handshake cancelled while the peer is silent.</td></tr>
       <tr><td><code>mise run test:integration</code></td><td>Connects to <code>openssl s_server</code> with both cipher suites and ECDSA P-256, ECDSA P-384, RSA and Ed25519 certificates, and downloads 1.5 MiB. Linux and macOS; on Windows it reports itself as pending.</td></tr>
       <tr><td><code>mise run test:security</code></td><td>Checks that a wrong server name, an unknown issuer, an expired and a not-yet-valid certificate, and a server that does not speak TLS are all refused, each for the right reason.</td></tr>
@@ -122,7 +122,7 @@
     <dt id="unknown-conn">unknown function: aukio_tls_conn</dt>
     <dd>Your program has no overload naming the connection for the marker you passed. Declare <code>fn aukio_tls_conn(m: Site) -> tls::ClientConnection&amp; { return conn; }</code> for your marker and global (<a href="../guide/#marker">the marker</a>).</dd>
     <dt id="rooted">the block's value holds references rooted at sub#</dt>
-    <dd>You put a TLS call under <code>aukio_timeout</code> or <code>aukio_select2</code>. Run it in a task of its own and cancel the task instead (<a href="../guide/#cancel">deadlines</a>).</dd>
+    <dd>You put a TLS call under <code>aukio::timeout</code> or <code>aukio::select2</code>. Run it in a task of its own and cancel the task instead (<a href="../guide/#cancel">deadlines</a>).</dd>
     <dt id="recursive">recursive call cycle through a coroutine</dt>
     <dd>You passed the connection to a coroutine of your own by reference and called that coroutine from two task kinds. Name the connection through a marker, as the adapter does.</dd>
     <dt id="truncated">The read ends with Truncated</dt>

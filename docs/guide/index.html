@@ -93,15 +93,15 @@
 <section>
   <h2 id="connecting">Connecting</h2>
   <h3 id="shape">The shape</h3>
-  <p>If you know <code>tokio-rustls</code>, the pieces are the same. goose-tls is the protocol core, like <code>rustls</code>: it never touches a socket. Aukio is the runtime and owns the TCP stream. This package is the adapter, like <code>tokio-rustls</code>: <code>aukio_tls_handshake</code> plays <code>TlsConnector::connect</code>, and <code>aukio_tls_read</code> and <code>aukio_tls_write_all</code> are the read and write halves of the resulting stream. Neither Aukio nor goose-tls imports the other.</p>
+  <p>If you know <code>tokio-rustls</code>, the pieces are the same. goose-tls is the protocol core, like <code>rustls</code>: it never touches a socket. Aukio is the runtime and owns the TCP stream. This package is the adapter, like <code>tokio-rustls</code>: <code>aukio_tls::handshake</code> plays <code>TlsConnector::connect</code>, and <code>aukio_tls::read</code> and <code>aukio_tls::write_all</code> are the read and write halves of the resulting stream. Neither Aukio nor goose-tls imports the other.</p>
   <h3 id="marker">Naming the connection</h3>
   <p>The TLS state is a <code>tls::ClientConnection</code>, a goose-tls <em>root struct</em> that has to live in a local or global variable. A coroutine that is part of a task table cannot take it by reference: when two task kinds call a coroutine that shrinks one of its buffers, the checker reports a false recursion (<a href="../commands/#recursive">the error</a>). So the adapter's coroutines are generic over a <em>marker</em>, an empty struct of yours, and reach the connection through one overload of <code>aukio_tls_conn</code> that your program declares:</p>
   <div class="listing"><div class="listing-bar"><strong><span class="file-icon" aria-hidden="true"></span>a connection and its marker</strong><button type="button" class="copy" data-copy aria-label="Copy" hidden></button></div><pre tabindex="0"><code>var conn: tls::ClientConnection = tls::ClientConnection { .. };
 struct Site {}
 fn aukio_tls_conn(m: Site) -> tls::ClientConnection&amp; { return conn; }</code></pre></div>
-  <p>Pass <code>Site {}</code> as the first argument of every <code>aukio_tls_*</code> call. For a second connection, declare a second variable, marker and overload. This is the compile-time choice Goose offers where Rust uses a trait: the compiler builds one copy of each coroutine per marker.</p>
+  <p>Pass <code>Site {}</code> as the first argument of every <code>aukio_tls::*</code> coroutine call. For a second connection, declare a second variable, marker and overload. This is the compile-time choice Goose offers where Rust uses a trait: the compiler builds one copy of each coroutine per marker.</p>
   <h3 id="connect">Connect and handshake</h3>
-  <p>Open the stream with Aukio (<code>aukio::tcp_socket</code> and <code>aukio_connect</code>), then start TLS. <code>aukio_tls::client_init(conn, config, "example.com")</code> reads 64 random bytes and the Unix time from the operating system, fills <code>config.now</code> when it is 0, and queues the ClientHello. <code>aukio_tls_handshake(Site {}, stream)</code> then exchanges handshake messages until the connection is ready. It returns only after the certificate chain, the server name and the CertificateVerify signature were checked, so <code>Ok</code> means an authenticated server. On a TLS failure it sends the fatal alert on a best-effort basis and returns <code>aukio_tls::Kind.Tls</code> with goose-tls's reason in <code>error.tls.detail</code>; close the stream either way.</p>
+  <p>Open the stream with Aukio (<code>aukio::tcp_socket</code> and <code>aukio::connect</code>), then start TLS. <code>aukio_tls::client_init(conn, config, "example.com")</code> reads 64 random bytes and the Unix time from the operating system, fills <code>config.now</code> when it is 0, and queues the ClientHello. <code>aukio_tls::handshake(Site {}, stream)</code> then exchanges handshake messages until the connection is ready. It returns only after the certificate chain, the server name and the CertificateVerify signature were checked, so <code>Ok</code> means an authenticated server. On a TLS failure it sends the fatal alert on a best-effort basis and returns <code>aukio_tls::Kind.Tls</code> with goose-tls's reason in <code>error.tls.detail</code>; close the stream either way.</p>
   <div class="listing"><div class="listing-bar"><strong><span class="file-icon" aria-hidden="true"></span>get-tasks.goose</strong><button type="button" class="copy" data-copy aria-label="Copy get-tasks.goose" hidden></button></div><pre tabindex="0"><code>// tasks.goose
 // Fetches / from an HTTPS server: connects, runs the TLS handshake (the certificate chain is checked against Mozilla&#x27;s
 // roots and the server name), sends a request, prints the first line of the answer and closes cleanly.
@@ -136,13 +136,13 @@ coro fn get() -&gt; i64 yield aukio::Waits resume aukio::Event {
     let o = aukio::tcp_socket(addr.v6);
     guard o.err == aukio::Err.Ok else { print(&quot;socket: &quot;, o.err); return 1; }
     var stream = o.stream;
-    let c = aukio_connect(stream, addr);
+    let c = aukio::connect(stream, addr);
     guard c == aukio::Err.Ok else { print(&quot;connect: &quot;, c); aukio::close(stream); return 1; }
 
     // The default configuration offers ChaCha20-Poly1305 and AES-128-GCM and trusts Mozilla&#x27;s roots.
     let started = aukio_tls::client_init(conn, tls::config_default(), server_name[..]);
     guard aukio_tls::ok(started) else { print(&quot;client_init: &quot;, started.tls.detail[..]); aukio::close(stream); return 1; }
-    let h = aukio_tls_handshake(Site {}, stream);
+    let h = aukio_tls::handshake(Site {}, stream);
     guard aukio_tls::ok(h) else {
         print(&quot;handshake: &quot;, aukio_tls::describe(h), &quot; &quot;, h.tls.detail[..]);
         aukio::close(stream);
@@ -150,13 +150,13 @@ coro fn get() -&gt; i64 yield aukio::Waits resume aukio::Event {
     }
 
     let length = load_request();
-    let w = aukio_tls_write_all(Site {}, stream, io[..length]);
+    let w = aukio_tls::write_all(Site {}, stream, io[..length]);
     guard aukio_tls::ok(w.error) else { print(&quot;write: &quot;, aukio_tls::describe(w.error)); aukio::close(stream); return 1; }
 
     var total = 0;
     var first = true;
     loop {
-        let r = aukio_tls_read(Site {}, stream, io[..]);
+        let r = aukio_tls::read(Site {}, stream, io[..]);
         // A server may close without a close_notify; the data is complete for HTTP/1.0 framing, so stop quietly.
         if r.error.kind == aukio_tls::Kind.Truncated { break; }
         guard aukio_tls::ok(r.error) else { print(&quot;read: &quot;, aukio_tls::describe(r.error)); aukio::close(stream); return 1; }
@@ -165,7 +165,7 @@ coro fn get() -&gt; i64 yield aukio::Waits resume aukio::Event {
         total += r.n;
     }
     print(&quot;received &quot;, total, &quot; bytes over TLS, cipher suite &quot;, tls::cipher_suite(conn));
-    let s = aukio_tls_shutdown(Site {}, stream);
+    let s = aukio_tls::shutdown(Site {}, stream);
     aukio::close(stream);
     return 0;
 }
@@ -178,12 +178,12 @@ var tasks: Tasks = Tasks { .. };</code></pre></div>
 <section>
   <h2 id="data">Moving data</h2>
   <h3 id="read">Reading</h3>
-  <p><code>aukio_tls_read(Site {}, stream, buffer)</code> waits until at least one byte of plaintext is ready and copies up to the buffer's length into it. <code>n</code> is how many bytes arrived. When the peer sent close_notify and nothing is left, <code>n</code> is 0 with <code>Ok</code>: a clean end of file, exactly like <code>aukio_read</code>. The adapter receives from the socket in pieces of at most 8 KiB into a buffer inside the connection, so a task needs no receive buffer of its own and an idle connection holds none of yours.</p>
+  <p><code>aukio_tls::read(Site {}, stream, buffer)</code> waits until at least one byte of plaintext is ready and copies up to the buffer's length into it. <code>n</code> is how many bytes arrived. When the peer sent close_notify and nothing is left, <code>n</code> is 0 with <code>Ok</code>: a clean end of file, exactly like <code>aukio::read</code>. The adapter receives from the socket in pieces of at most 8 KiB into a buffer inside the connection, so a task needs no receive buffer of its own and an idle connection holds none of yours.</p>
   <p>A key update from the server is answered inside the read, before it waits again, so a reader never stalls the server.</p>
   <h3 id="write">Writing</h3>
-  <p><code>aukio_tls_write_all(Site {}, stream, data)</code> encrypts <code>data</code> in records of up to 16 KiB and sends each before it encrypts the next, waiting when the socket is full. On an error <code>n</code> is how many bytes were handed to the connection, which can be more than reached the peer. Writing before the handshake finished returns <code>aukio_tls::Kind.Misuse</code>.</p>
+  <p><code>aukio_tls::write_all(Site {}, stream, data)</code> encrypts <code>data</code> in records of up to 16 KiB and sends each before it encrypts the next, waiting when the socket is full. On an error <code>n</code> is how many bytes were handed to the connection, which can be more than reached the peer. Writing before the handshake finished returns <code>aukio_tls::Kind.Misuse</code>.</p>
   <h3 id="close">Closing</h3>
-  <p><code>aukio_tls_shutdown(Site {}, stream)</code> sends close_notify and shuts down the writing half of the TCP stream, so the peer sees a clean end. Keep reading until <code>aukio_tls_read</code> returns 0 to take what the peer still sends, then call <code>aukio::close(stream)</code>. Closing the stream without the shutdown leaves the peer unable to tell a finished connection from a cut one, so a well-behaved client shuts down first.</p>
+  <p><code>aukio_tls::shutdown(Site {}, stream)</code> sends close_notify and shuts down the writing half of the TCP stream, so the peer sees a clean end. Keep reading until <code>aukio_tls::read</code> returns 0 to take what the peer still sends, then call <code>aukio::close(stream)</code>. Closing the stream without the shutdown leaves the peer unable to tell a finished connection from a cut one, so a well-behaved client shuts down first.</p>
   <h3 id="errors">Errors</h3>
   <p>Every coroutine reports an <code>aukio_tls::Error</code>, alone or inside <code>aukio_tls::Io</code>, and <code>aukio_tls::ok</code> tests it. <code>kind</code> says where the failure came from:</p>
   <div class="table-scroll"><table>
@@ -212,17 +212,17 @@ var tasks: Tasks = Tasks { .. };</code></pre></div>
 <section>
   <h2 id="running">Running and testing</h2>
   <h3 id="cancel">Deadlines and cancellation</h3>
-  <p>A combinator such as <code>aukio_timeout</code> or <code>aukio_select2</code> hands back the frame of the call it wraps, and a frame that holds a slice into your connection cannot be returned that way: the compiler stops with <a href="../commands/#rooted">references rooted at sub#</a>. Run the call in a task of its own instead, and ask that task to stop from another task: the next wait ends with <code>aukio::Err.Cancelled</code> and the call returns <code>aukio_tls::Kind.Cancelled</code>.</p>
+  <p>A combinator such as <code>aukio::timeout</code> or <code>aukio::select2</code> hands back the frame of the call it wraps, and a frame that holds a slice into your connection cannot be returned that way: the compiler stops with <a href="../commands/#rooted">references rooted at sub#</a>. Run the call in a task of its own instead, and ask that task to stop from another task: the next wait ends with <code>aukio::Err.Cancelled</code> and the call returns <code>aukio_tls::Kind.Cancelled</code>.</p>
   <div class="listing"><div class="listing-bar"><strong><span class="file-icon" aria-hidden="true"></span>a handshake with a deadline</strong><button type="button" class="copy" data-copy aria-label="Copy" hidden></button></div><pre tabindex="0"><code>coro fn shake(s: aukio::TcpStream) -> aukio_tls::Error yield aukio::Waits resume aukio::Event {
-    let e = aukio_tls_handshake(Site {}, s);
+    let e = aukio_tls::handshake(Site {}, s);
     return e;
 }
 
 // In another task:
 let h = aukio::spawn(tasks, shake { stream });
-aukio_sleep(5000);
+aukio::sleep(5000);
 aukio::cancel(tasks, h, 0);             // no effect when it already finished
-while !aukio::is_done(h) { aukio_yield_now(); }
+while !aukio::is_done(h) { aukio::yield_now(); }
 let e = aukio::take_result(tasks.shakes, h);</code></pre></div>
   <p>A cancelled call can leave a record half sent or half received, so close the stream afterwards. One task owns a connection: do not read and write the same connection from two tasks at once, because a read can queue an alert or a key update that the writing side would send.</p>
   <h3 id="sim">Testing without a network</h3>
@@ -243,7 +243,10 @@ virtual clock: 250 ms
 empty read: client_init true
 read: ok
 read bytes: 0
-scenarios finished: 6
+deprecated names: client_init true
+deprecated handshake: truncated
+deprecated read: ok
+scenarios finished: 7
 runtime holds: 0</pre></figure>
   <p>A handshake against a working server needs a real one: that is what the interop tests are for.</p>
   <h3 id="memory">Memory</h3>
