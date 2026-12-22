@@ -1,0 +1,89 @@
+{{style}}
+<section>
+  <h2 id="connecting">Connecting</h2>
+  <h3 id="shape">The shape</h3>
+  <p>If you know <code>tokio-rustls</code>, the pieces are the same. goose-tls is the protocol core, like <code>rustls</code>: it never touches a socket. Aukio is the runtime and owns the TCP stream. This package is the adapter, like <code>tokio-rustls</code>: <code>aukio_tls::handshake</code> plays <code>TlsConnector::connect</code>, and <code>aukio_tls::read</code> and <code>aukio_tls::write_all</code> are the read and write halves of the resulting stream. Neither Aukio nor goose-tls imports the other.</p>
+  <h3 id="marker">Naming the connection</h3>
+  <p>The TLS state is a <code>tls::ClientConnection</code>, a goose-tls <em>root struct</em> that has to live in a local or global variable. A coroutine that is part of a task table cannot take it by reference: when two task kinds call a coroutine that shrinks one of its buffers, the checker reports a false recursion (<a href="@ROOT@commands/#recursive">the error</a>). So the adapter's coroutines are generic over a <em>marker</em>, an empty struct of yours, and reach the connection through one overload of <code>aukio_tls_conn</code> that your program declares:</p>
+  <div class="listing"><div class="listing-bar"><strong><span class="file-icon" aria-hidden="true"></span>a connection and its marker</strong><button type="button" class="copy" data-copy aria-label="Copy" hidden></button></div><pre tabindex="0"><code>var conn: tls::ClientConnection = tls::ClientConnection { .. };
+struct Site {}
+fn aukio_tls_conn(m: Site) -> tls::ClientConnection&amp; { return conn; }</code></pre></div>
+  <p>Pass <code>Site {}</code> as the first argument of every <code>aukio_tls::*</code> coroutine call. For a second connection, declare a second variable, marker and overload. This is the compile-time choice Goose offers where Rust uses a trait: the compiler builds one copy of each coroutine per marker.</p>
+  <h3 id="connect">Connect and handshake</h3>
+  <p>Open the stream with Aukio (<code>aukio::tcp_socket</code> and <code>aukio::connect</code>), then start TLS. <code>aukio_tls::client_init(conn, config, "example.com")</code> reads 64 random bytes and the Unix time from the operating system, fills <code>config.now</code> when it is 0, and queues the ClientHello. <code>aukio_tls::handshake(Site {}, stream)</code> then exchanges handshake messages until the connection is ready. It returns only after the certificate chain, the server name and the CertificateVerify signature were checked, so <code>Ok</code> means an authenticated server. On a TLS failure it sends the fatal alert on a best-effort basis and returns <code>aukio_tls::Kind.Tls</code> with goose-tls's reason in <code>error.tls.detail</code>; close the stream either way.</p>
+  {{file:get-tasks.goose}}
+  <h3 id="config">Configuration</h3>
+  <p>The configuration is goose-tls's <code>tls::Config</code>. <code>tls::config_default()</code> offers ChaCha20-Poly1305 and AES-128-GCM with X25519, trusts Mozilla's bundled roots and verifies everything. Useful fields: <code>alpn</code> (a comma separated list such as <code>"h2,http/1.1"</code>, empty by default; read the choice with <code>tls::alpn_protocol(conn)</code>), <code>cipher_suites</code> to restrict the offer, <code>bundled_roots</code> to turn the bundled roots off, and <code>now</code> to supply the time for the certificate dates (a program with its own clock, or a test). Add roots of your own with <code>tls::client_add_trust_anchor(conn, der)</code> after <code>client_init</code> and before the handshake. <code>tls::client_reset(conn)</code> returns the variable to a fresh state, wiping its secrets, so one global can serve successive connections.</p>
+</section>
+<section>
+  <h2 id="data">Moving data</h2>
+  <h3 id="read">Reading</h3>
+  <p><code>aukio_tls::read(Site {}, stream, buffer)</code> waits until at least one byte of plaintext is ready and copies up to the buffer's length into it. <code>n</code> is how many bytes arrived. When the peer sent close_notify and nothing is left, <code>n</code> is 0 with <code>Ok</code>: a clean end of file, exactly like <code>aukio::read</code>. The adapter receives from the socket in pieces of at most 8 KiB into a buffer inside the connection, so a task needs no receive buffer of its own and an idle connection holds none of yours.</p>
+  <p>A key update from the server is answered inside the read, before it waits again, so a reader never stalls the server.</p>
+  <h3 id="write">Writing</h3>
+  <p><code>aukio_tls::write_all(Site {}, stream, data)</code> encrypts <code>data</code> in records of up to 16 KiB and sends each before it encrypts the next, waiting when the socket is full. On an error <code>n</code> is how many bytes were handed to the connection, which can be more than reached the peer. Writing before the handshake finished returns <code>aukio_tls::Kind.Misuse</code>.</p>
+  <h3 id="close">Closing</h3>
+  <p><code>aukio_tls::shutdown(Site {}, stream)</code> sends close_notify and shuts down the writing half of the TCP stream, so the peer sees a clean end. Keep reading until <code>aukio_tls::read</code> returns 0 to take what the peer still sends, then call <code>aukio::close(stream)</code>. Closing the stream without the shutdown leaves the peer unable to tell a finished connection from a cut one, so a well-behaved client shuts down first.</p>
+  <h3 id="errors">Errors</h3>
+  <p>Every coroutine reports an <code>aukio_tls::Error</code>, alone or inside <code>aukio_tls::Io</code>, and <code>aukio_tls::ok</code> tests it. <code>kind</code> says where the failure came from:</p>
+  <div class="table-scroll"><table>
+    <thead><tr><th>Kind</th><th>Meaning</th><th>Details in</th></tr></thead>
+    <tbody>
+      <tr><td><code>Io</code></td><td>The transport failed: reset, timed out, and so on.</td><td><code>error.io</code>, an <code>aukio::Err</code></td></tr>
+      <tr><td><code>Tls</code></td><td>The peer broke the protocol, sent a fatal alert, or its certificate was refused (untrusted, expired, wrong name, bad signature).</td><td><code>error.tls.kind</code> and <code>error.tls.detail</code></td></tr>
+      <tr><td><code>Truncated</code></td><td>The stream ended without close_notify, so the data may be cut short.</td><td></td></tr>
+      <tr><td><code>Cancelled</code></td><td>The task was asked to stop.</td><td></td></tr>
+      <tr><td><code>Misuse</code></td><td>The call does not fit the connection's state, or the system's random source failed in <code>client_init</code>.</td><td></td></tr>
+    </tbody>
+  </table></div>
+  <p><code>aukio_tls::describe(error)</code> gives a short string for logs. After a <code>Tls</code> error the connection is failed for good: reset it and start over.</p>
+</section>
+<section>
+  <h2 id="trust">Certificates and trust</h2>
+  <h3 id="verify">What is checked</h3>
+  <p>By default the handshake checks the server's whole chain: each signature (RSA PKCS#1 v1.5 and PSS, ECDSA P-256 and P-384, Ed25519), the validity dates against the clock, CA and path-length constraints, key usage and extended key usage, the server name against the certificate's subject alternative names (including single-label wildcards and IPv4 addresses), and finally the CertificateVerify signature that proves the server holds the key. Mozilla's roots ship inside goose-tls as a data file, with a release when Mozilla changes the list; yours can be added next to them or used instead.</p>
+  <h3 id="names">Names, addresses and the clock</h3>
+  <p>The name you pass to <code>client_init</code> is both the SNI sent to the server and the name checked. Aukio has no resolver yet, so you connect to an address you obtained elsewhere and still pass the host name here. The default clock is the operating system's wall clock, read once in <code>client_init</code>.</p>
+  <h3 id="unsupported">What is not supported</h3>
+  <p>Name constraints (a certificate that has them is refused), revocation checking, RSA-PSS and P-521 signatures on certificates, IPv6 address names and client certificates. goose-tls documents the list and its reasons. <code>insecure_skip_certificate_verification</code> exists for protocol tests only; the adapter never sets it.</p>
+  <h3 id="audit">Not externally audited</h3>
+  <p>goose-tls's cryptography is written in Goose, checked against the official test vectors, RFC 8448's example handshakes, a timing test and an assembly audit per compiler, and reviewed internally, but it has <strong>not been externally audited</strong>. This adapter adds only buffering and waiting on top of it.</p>
+</section>
+<section>
+  <h2 id="running">Running and testing</h2>
+  <h3 id="cancel">Deadlines and cancellation</h3>
+  <p>A combinator such as <code>aukio::timeout</code> or <code>aukio::select2</code> hands back the frame of the call it wraps, and a frame that holds a slice into your connection cannot be returned that way: the compiler stops with <a href="@ROOT@commands/#rooted">references rooted at sub#</a>. Run the call in a task of its own instead, and ask that task to stop from another task: the next wait ends with <code>aukio::Err.Cancelled</code> and the call returns <code>aukio_tls::Kind.Cancelled</code>.</p>
+  <div class="listing"><div class="listing-bar"><strong><span class="file-icon" aria-hidden="true"></span>a handshake with a deadline</strong><button type="button" class="copy" data-copy aria-label="Copy" hidden></button></div><pre tabindex="0"><code>coro fn shake(s: aukio::TcpStream) -> aukio_tls::Error yield aukio::Waits resume aukio::Event {
+    let e = aukio_tls::handshake(Site {}, s);
+    return e;
+}
+
+// In another task:
+let h = aukio::spawn(tasks, shake { stream });
+aukio::sleep(5000);
+aukio::cancel(tasks, h, 0);             // no effect when it already finished
+while !aukio::is_done(h) { aukio::yield_now(); }
+let e = aukio::take_result(tasks.shakes, h);</code></pre></div>
+  <p>A cancelled call can leave a record half sent or half received, so close the stream afterwards. One task owns a connection: do not read and write the same connection from two tasks at once, because a read can queue an alert or a key update that the writing side would send.</p>
+  <h3 id="sim">Testing without a network</h3>
+  <p>The coroutines work on Aukio's simulation backend, whose in-memory streams (<code>aukio_testing::pipe</code>) stand in for a server that misbehaves. <code>tests/unit</code> uses them for a peer that closes, speaks something that is not TLS, sends an alert, is silent until cancelled, and a call out of order. This is what it prints:</p>
+  {{output:unit:mise run test:unit}}
+  <p>A handshake against a working server needs a real one: that is what the interop tests are for.</p>
+  <h3 id="memory">Memory</h3>
+  <p>A <code>tls::ClientConnection</code> holds two fixed 8 KiB buffers (the receive and the send buffer the adapter uses), the traffic secrets and keys, and buffers that grow with the largest record and certificate chain it sees. The adapter's own frames are small and hold no buffers. There is no allocation per record.</p>
+</section>
+<section>
+  <h2 id="interop">What was tested against</h2>
+  <h3 id="openssl">openssl s_server</h3>
+  <p><code>mise run test:integration</code> starts OpenSSL 3's <code>s_server</code> for each cipher suite and each certificate type, with a CA of the same key type so the chain signature uses that algorithm too, and checks the handshake, the negotiated suite, a status page and a clean close_notify. The ECDSA P-256 case also downloads 1.5 MiB and compares its SHA-256. It runs on Linux and macOS in CI.</p>
+  {{output:interop-openssl:mise run test:integration}}
+  <p><code>mise run test:security</code> runs the same servers against a client that must refuse them:</p>
+  {{output:interop-security:mise run test:security}}
+  <h3 id="postgres">PostgreSQL</h3>
+  <p><code>mise run test:postgres</code> runs the official <code>postgres</code> image, pinned by digest, with TLS 1.3 required and a test certificate. The client sends the SSLRequest, waits for the server's <code>S</code>, runs the handshake, sends a StartupMessage and reads the server's messages up to ReadyForQuery. That is the whole of the PostgreSQL protocol the test needs; <code>aukio-postgres</code> will build on this package.</p>
+  {{output:interop-postgres:mise run test:postgres}}
+  <h3 id="public">Public sites</h3>
+  <p><code>mise run test:public</code> connects to ten public HTTPS sites and checks the chain against Mozilla's roots. A scheduled workflow runs it weekly and by hand, so a site changing its certificates or the network failing never blocks a pull request. On December 8, 2026 all ten passed the handshake and chain check: nine chose ChaCha20-Poly1305 and one, Amazon, chose AES-128-GCM, two answered 403 to the bare request, and Google closes without a close_notify (<a href="@ROOT@commands/#truncated">Truncated</a>).</p>
+  <h3 id="windows">Windows</h3>
+  <p>Aukio has no TCP on Windows yet (its milestone M4), so the adapter compiles on Windows and the simulation tests run there, but the interop tests report themselves as pending. Windows interop follows Aukio's Windows sockets.</p>
+</section>

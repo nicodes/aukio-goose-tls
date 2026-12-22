@@ -1,0 +1,8 @@
+{{style}}
+<section>
+  <h2 id="overview">Overview</h2>
+  <p>Every public declaration of the package, generated from the Goose source in the repository and checked on each build: a declaration without a description fails the build. Types and the function that starts a connection live in the <code>aukio_tls</code> namespace. Operations a task waits on are coroutines in the same namespace, such as <code>aukio_tls::handshake</code>. The old top-level <code>aukio_tls_*</code> names remain for one release as deprecated wrappers. The overload <code>aukio_tls_conn</code> that your program declares keeps its name. Each coroutine is generic over a marker type that names the connection, and every task coroutine yields <code>aukio::Waits</code> and resumes with <code>aukio::Event</code>. Each source link opens the declaration on <code>main</code>.</p>
+  <p>The connection itself, <code>tls::ClientConnection</code>, and everything about the TLS session (configuration, trust anchors, the negotiated cipher suite, ALPN, the peer's certificates) belong to <a href="https://nicodes.github.io/goose-tls/api/">goose-tls</a>.</p>
+  {{api-index}}
+</section>
+{{api}}

@@ -1,0 +1,18 @@
+{
+  "name": "aukio-goose-tls",
+  "url": "https://nicodes.github.io/aukio-goose-tls/",
+  "repository": "https://github.com/nicodes/aukio-goose-tls",
+  "description": "TLS 1.3 client streams for Aukio, built on goose-tls: connect, handshake, read, write and close over an Aukio TCP stream, in Goose.",
+  "pages": [
+    {"slug": "start", "label": "Quickstart"},
+    {"slug": "guide", "label": "Guides", "grouped": true},
+    {"slug": "api", "label": "API"},
+    {"slug": "commands", "label": "Commands"},
+    {"slug": "benchmarks", "label": "Benchmarks"}
+  ],
+  "assets": {
+    "get-main.goose": "../downloads/get-main.goose",
+    "get-tasks.goose": "../downloads/get-tasks.goose",
+    "gen_platform.goose": "../downloads/gen_platform.goose"
+  }
+}
