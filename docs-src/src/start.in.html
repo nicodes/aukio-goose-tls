@@ -1,0 +1,37 @@
+{{style}}
+<section id="setup">
+  <h2 id="requirements">Requirements</h2>
+  <p>Coroutines exist only on Goose <code>main</code>, so this repository builds the Goose commit named in <code>goose.pin</code> (the commit Aukio pins) from source. You need <a href="https://mise.jdx.dev/">Mise</a>, Git and Python 3, a system C compiler for native builds (clang or gcc on Linux and macOS) and, on Linux, the SDL development packages listed under <a href="@ROOT@commands/#goose">the Goose compiler</a>. The interop tests also need OpenSSL 3 and, for PostgreSQL, Docker or Podman.</p>
+</section>
+<section>
+  <h2 id="clone">Clone and set up</h2>
+  <figure class="output"><figcaption class="command-bar"><span class="terminal-prompt" aria-hidden="true">$</span><code>git clone https://github.com/nicodes/aukio-goose-tls.git &amp;&amp; cd aukio-goose-tls</code><button type="button" class="copy" data-copy aria-label="Copy command" hidden></button></figcaption></figure>
+  <figure class="output"><figcaption class="command-bar"><span class="terminal-prompt" aria-hidden="true">$</span><code>mise run setup</code><button type="button" class="copy" data-copy aria-label="Copy command" hidden></button></figcaption></figure>
+  <p>Setup installs CMake, Ninja and Python from the lockfile, builds the pinned compiler into <code>.artifacts/goose-build</code> (a few minutes the first time), and writes the git-ignored <code>platform/aukio.goose</code> next to each program.</p>
+</section>
+<section>
+  <h2 id="get">Fetch a page over TLS</h2>
+  <p>The example is two files: a task and a main file. Aukio has no name resolver yet, so you give an IP address and the name to check the certificate against. <a href="@ROOT@assets/get-tasks.goose" download>get-tasks.goose</a> is <code>examples/get/tasks.goose</code>:</p>
+  {{file:get-tasks.goose}}
+  <p>The coroutine <code>get</code> connects with Aukio, starts the TLS connection with <code>aukio_tls::client_init</code> and waits in <code>aukio_tls::handshake</code>. The marker <code>Site</code> and the overload <code>aukio_tls_conn</code> tell the adapter which global holds the connection (<a href="@ROOT@guide/#marker">why</a>). <a href="@ROOT@assets/get-main.goose" download>get-main.goose</a> is <code>examples/get/main.goose</code>:</p>
+  {{file:get-main.goose}}
+  <p>Run it against any HTTPS server. The first line is the HTTP status; the cipher suite is the number from the handshake (4867 is <code>TLS_CHACHA20_POLY1305_SHA256</code>, 4865 is <code>TLS_AES_128_GCM_SHA256</code>).</p>
+  <figure class="output"><figcaption class="command-bar"><span class="terminal-prompt" aria-hidden="true">$</span><code>mise exec -- goose run examples/get/main.goose -- 93.184.216.34 example.com</code><button type="button" class="copy" data-copy aria-label="Copy command" hidden></button></figcaption><pre>HTTP/1.1 200 OK
+received 888 bytes over TLS, cipher suite 4867</pre></figure>
+</section>
+<section>
+  <h2 id="check">Check your checkout</h2>
+  <figure class="output"><figcaption class="command-bar"><span class="terminal-prompt" aria-hidden="true">$</span><code>mise run build</code><button type="button" class="copy" data-copy aria-label="Copy command" hidden></button></figcaption></figure>
+  <figure class="output"><figcaption class="command-bar"><span class="terminal-prompt" aria-hidden="true">$</span><code>mise run test</code><button type="button" class="copy" data-copy aria-label="Copy command" hidden></button></figcaption></figure>
+  <p>All tasks are on the <a href="@ROOT@commands/">Commands page</a>.</p>
+</section>
+<section>
+  <h2 id="project">Use it in your own program</h2>
+  <p>Import the three packages from your main file and compile with the Goose commit in <code>goose.pin</code>. Generate <code>platform/aukio.goose</code> for your program with Aukio's generator, naming your operating system (<code>linux</code> or <code>macos</code>; <a href="@ROOT@assets/gen_platform.goose" download>gen_platform.goose</a> is the copy this repository uses), and add <code>/platform/</code> to your <code>.gitignore</code>.</p>
+  <div class="listing"><div class="listing-bar"><strong><span class="file-icon" aria-hidden="true"></span>main.goose</strong><button type="button" class="copy" data-copy aria-label="Copy imports" hidden></button></div><pre tabindex="0"><code>import aukio from "github.com/nicodes/aukio@v0.5.0";
+import aukio_tls from "github.com/nicodes/aukio-goose-tls@v0.2.0";
+import tls from "github.com/nicodes/goose-tls@v0.2.2";
+import platform.aukio;   // generated: see above
+import tasks;            // your coroutines and task table</code></pre></div>
+  <p>Packages are declared by the main file only, so it names all three even when your tasks file is the only one that uses <code>tls::</code>. Pin a tag or commit for reproducible builds.</p>
+</section>
